@@ -1,0 +1,13 @@
+customer_id,email,owner
+C101,ada@example.com,West
+C102,eli@example.com,North
+C103,uma@example.com,East
+C104,leo@example.com,South
+C105,mina@example.com,North
+C106,kai@example.com,West
+c102,eli.new@example.com,North
+C108,,East
+C109,noa@example.com,West
+C110,ivo@example.com,Central
+C111,luz@example.com,South
+C112,ben@example.com,East
