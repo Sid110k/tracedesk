@@ -2,7 +2,7 @@
 
 **Find problem records before a CRM import.** TraceDesk checks a customer CSV, groups related errors, and shows which lines need a human decision. It leaves the original file untouched.
 
-[Open the sample data](examples/import.csv) · [Read the SQL checks](tracedesk/checks.sql) · [See the tests](tests/test_checks.py)
+[Open the sample data](examples/import.csv) · [Read the SQL checks](tracedesk/checks.sql) · [See the tests](tests) · [Run the API](#run-the-api-on-macos)
 
 ## Try the demo
 
@@ -23,14 +23,14 @@ The demo contains two precomputed reports from fictional records. The Python too
 
 A reviewer needs to verify all corrections against the source. The tool never merges, deletes or imports records.
 
-## Run locally
+## Run the command-line checker
 
-Use Python 3.10 or later with SQLite support. No package installation, database server or account is required. Run these commands from the folder containing this README.
+Use Python 3.10 or later with SQLite support. The command-line checker needs only the Python standard library. Run these commands from the folder containing this README.
 
 ```sh
 python3 -m tracedesk.check examples/import.csv
 python3 -m tracedesk.check examples/corrected.csv
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -p 'test_checks.py' -v
 ```
 
 The first command deliberately exits with status 1 because the input contains held rows. The second exits with 0. Unreadable or malformed inputs exit with 2. Use `python3 build_demo.py` to regenerate the two-sample HTML report.
@@ -40,6 +40,53 @@ To test another file, place a fictional CSV in a local folder and pass its path 
 ```csv
 customer_id,email,owner
 A10,example@example.org,North
+```
+
+## Run the API on macOS
+
+Install [Python 3.10 or newer](https://www.python.org/downloads/macos/) if needed. Open Terminal in the repository folder. These commands create an isolated Python environment, install the API packages and start a local server.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn tracedesk.api.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [the interactive API docs](http://127.0.0.1:8000/docs) to try an upload. Or open a second Terminal window in the repository folder and run the following commands.
+
+```sh
+curl http://127.0.0.1:8000/health
+curl -F 'file=@examples/import.csv' http://127.0.0.1:8000/api/v1/validate
+curl -F 'file=@examples/corrected.csv' http://127.0.0.1:8000/api/v1/validate
+```
+
+Press Control-C in the server window to stop it. To restart later, activate the environment with `source .venv/bin/activate` and repeat the Uvicorn command.
+
+### API responses
+
+- `GET /health` returns `{"status":"ok"}` when the service is running.
+- `POST /api/v1/validate` accepts one multipart field named `file`. Upload a UTF-8 `.csv` with the header shown above and at least one record. The file limit is 1 MiB (1,048,576 bytes). The whole request can include another 16 KiB for multipart headers and boundaries.
+- A successful check returns HTTP 200 even when rows are on hold. The JSON matches the CLI report. The original sample returns 12 total, 4 held, 8 ready and three cases. Each case lists the source lines, evidence, reason and suggested action. The corrected sample returns `{"total":12,"held":0,"ready":12,"cases":[]}`.
+
+For rejected requests, read the `detail` field in the JSON response.
+
+| HTTP status | What to check |
+| --- | --- |
+| 400 | Check the CSV header, encoding, quotes and field count. Empty files, header-only files, null bytes and multiline records are rejected. |
+| 413 | Reduce the upload size. |
+| 415 | Use a filename ending in `.csv`. |
+| 422 | Send exactly one file using the `file` form field. |
+
+This local API has no authentication. Keep it on the loopback address and use fictional records. It runs the same [Python checker](tracedesk/check.py) and SQLite rules for each request. It does not import records, edit the source CSV or save reports.
+
+### Run the full test suite
+
+With the virtual environment active, install the API dependencies and HTTPX test client. Tests run without a separate server.
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m unittest discover -s tests -v
 ```
 
 ## How the checks work
