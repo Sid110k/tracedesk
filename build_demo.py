@@ -14,8 +14,22 @@ def snapshot(name):
     return dict(name=name, rows=[dict(line=r[0], key=r[1]) for r in rows], **analyse(text))
 
 
-if __name__ == "__main__":
+def render_demo():
     data = [snapshot(name) for name in ("import.csv", "corrected.csv")]
-    template = (ROOT / "web" / "template.html").read_text(encoding="utf-8")
+    web = ROOT / "web"
+    template = (web / "template.html").read_text(encoding="utf-8")
+    styles = (web / "dashboard.css").read_text(encoding="utf-8")
+    renderer = (web / "dashboard.js").read_text(encoding="utf-8")
+    offline = (web / "offline.js").read_text(encoding="utf-8")
     safe_json = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")
-    (ROOT / "demo.html").write_text(template.replace("/*REPORTS*/", safe_json), encoding="utf-8")
+    html = template.replace('<link rel="stylesheet" href="/assets/dashboard.css">',
+                            f"<style>\n{styles}</style>")
+    html = html.replace('<script src="/assets/dashboard.js"></script>',
+                        f"<script>\n{renderer}</script>")
+    html = html.replace('<script src="/assets/live.js"></script>',
+                        "<script>\n" + offline.replace("/*REPORTS*/", safe_json) + "</script>")
+    return html
+
+
+if __name__ == "__main__":
+    (ROOT / "demo.html").write_text(render_demo(), encoding="utf-8")

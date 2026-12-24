@@ -3,6 +3,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from .dashboard import router as dashboard_router
 from .routes import router
 from .schemas import Error
 from .uploads import LimitRequestSize
@@ -10,6 +11,7 @@ from .uploads import LimitRequestSize
 app = FastAPI(title="TraceDesk", version="1.0.0")
 app.add_middleware(LimitRequestSize)
 app.include_router(router)
+app.include_router(dashboard_router)
 
 
 @app.exception_handler(RequestValidationError)

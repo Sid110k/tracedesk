@@ -2,13 +2,19 @@
 
 **Find problem records before a CRM import.** TraceDesk checks a customer CSV, groups related errors, and shows which lines need a human decision. It leaves the original file untouched.
 
-[Open the sample data](examples/import.csv) · [Read the SQL checks](tracedesk/checks.sql) · [See the tests](tests) · [Run the API](#run-the-api-on-macos)
+[Open the sample data](examples/import.csv) · [Read the SQL checks](tracedesk/checks.sql) · [See the tests](tests) · [Run the dashboard](#run-the-dashboard-and-api-on-macos)
 
-## Try the demo
+## Try a CSV
 
-Download [demo.html](demo.html) and open it in a browser. Select **Duplicate customer ID** to see why lines 3 and 8 are both on hold. Click **Save review notes** to download a handover note, then select **Corrected file** to compare the results.
+Start the [local dashboard](#run-the-dashboard-and-api-on-macos) and open [TraceDesk](http://127.0.0.1:8000/). The original sample runs automatically. Select **Duplicate customer ID** to inspect lines 3 and 8. Select **Save review notes** to download a text file for the selected issue. Switch to **Corrected sample** to run the checks again.
 
-The demo contains two precomputed reports from fictional records. The Python tool below checks other files.
+Select **Upload CSV** to check your own fictional file. The dashboard sends it immediately to the local server. If the file is rejected, the previous results disappear and an error explains what to check. Fix the source copy and upload it again, even if its name is unchanged.
+
+## Try the offline demo
+
+Download [demo.html](demo.html) and open it in a browser. Select **Duplicate customer ID** to see why lines 3 and 8 are both on hold. Click **Save review notes** to download a handover note, then select **Corrected sample** to compare the results.
+
+The offline demo contains two precomputed reports from fictional records. It works without a server and has no upload control.
 
 | Sample | Records | Ready | On hold | Issues |
 | --- | ---: | ---: | ---: | ---: |
@@ -42,7 +48,7 @@ customer_id,email,owner
 A10,example@example.org,North
 ```
 
-## Run the API on macOS
+## Run the dashboard and API on macOS
 
 Install [Python 3.10 or newer](https://www.python.org/downloads/macos/) if needed. Open Terminal in the repository folder. These commands create an isolated Python environment, install the API packages and start a local server.
 
@@ -53,7 +59,7 @@ python -m pip install -r requirements.txt
 python -m uvicorn tracedesk.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open [the interactive API docs](http://127.0.0.1:8000/docs) to try an upload. Or open a second Terminal window in the repository folder and run the following commands.
+Open [the dashboard](http://127.0.0.1:8000/) for the review screen or [the interactive API docs](http://127.0.0.1:8000/docs) to try an upload. Or open a second Terminal window in the repository folder and run the following commands.
 
 ```sh
 curl http://127.0.0.1:8000/health
@@ -80,7 +86,7 @@ For rejected requests, read the `detail` field in the JSON response.
 
 This local API has no authentication. Keep it on the loopback address and use fictional records. It runs the same [Python checker](tracedesk/check.py) and SQLite rules for each request. It does not import records, edit the source CSV or save reports.
 
-### Run the full test suite
+### Run the Python tests
 
 With the virtual environment active, install the API dependencies and HTTPX test client. Tests run without a separate server.
 
@@ -88,6 +94,26 @@ With the virtual environment active, install the API dependencies and HTTPX test
 python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
+
+### Optional browser test
+
+With the server running, open a second Terminal in the repository folder. This test exercises the sample switch, issue selection, note download, upload errors, rechecks, pagination, a narrow viewport and the offline demo.
+
+```sh
+source .venv/bin/activate
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser_smoke.py
+```
+
+## How the dashboard works
+
+1. [FastAPI](tracedesk/api/dashboard.py) serves the page, its assets and two sample CSVs from the same local server.
+2. [The upload handler](web/live.js) puts a selected file or sample in a form field named `file` and sends it to `POST /api/v1/validate`.
+3. [The API](tracedesk/api/routes.py) checks the upload and calls the same Python and SQLite validation code as the CLI.
+4. [The renderer](web/dashboard.js) displays the returned totals and issues. It uses the line numbers from the report so blank lines in the input do not shift the evidence.
+
+The live dashboard shows the percentage of ready records. The offline demo also has the complete list of sample line numbers, so it can highlight each record. After changing shared HTML, CSS or JavaScript, run `python3 build_demo.py` to refresh the standalone demo.
 
 ## How the checks work
 
