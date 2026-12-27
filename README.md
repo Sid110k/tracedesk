@@ -4,6 +4,21 @@
 
 [Open the sample data](examples/import.csv) · [Read the SQL checks](tracedesk/checks.sql) · [See the tests](tests) · [Run the dashboard](#run-the-dashboard-and-api-on-macos)
 
+## Product Management & Planning
+
+TraceDesk follows a structured product development approach
+covering business requirements, competitive research,
+feature prioritisation and release planning.
+
+| Document | Description |
+|---|---|
+| [Problem Statement](docs/product/problem-statement.md) | Business challenges and target users |
+| [Product Requirements](docs/product/product-requirements.md) | Functional requirements, constraints and KPIs |
+| [Competitor Analysis](docs/product/competitor-analysis.md) | Market research and competitive positioning |
+| [User Stories](docs/product/user-stories.md) | 13 user stories with acceptance criteria |
+| [Feature Prioritisation](docs/product/feature-prioritization.md) | MoSCoW prioritisation framework |
+| [Product Roadmap](docs/product/product-roadmap.md) | Development milestones and future releases |
+
 ## Try a CSV
 
 Start the [local dashboard](#run-the-dashboard-and-api-on-macos) and open [TraceDesk](http://127.0.0.1:8000/). The original sample runs automatically. Select **Duplicate customer ID** to inspect lines 3 and 8. Select **Save review notes** to download a text file for the selected issue. Switch to **Corrected sample** to run the checks again.
