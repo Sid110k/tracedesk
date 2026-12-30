@@ -19,16 +19,14 @@ def render_demo():
     web = ROOT / "web"
     template = (web / "template.html").read_text(encoding="utf-8")
     styles = (web / "dashboard.css").read_text(encoding="utf-8")
-    analytics = (web / "analytics.js").read_text(encoding="utf-8")
-    renderer = (web / "dashboard.js").read_text(encoding="utf-8")
     offline = (web / "offline.js").read_text(encoding="utf-8")
     safe_json = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")
     html = template.replace('<link rel="stylesheet" href="/assets/dashboard.css">',
                             f"<style>\n{styles}</style>")
-    html = html.replace('<script src="/assets/analytics.js"></script>',
-                        f"<script>\n{analytics}</script>")
-    html = html.replace('<script src="/assets/dashboard.js"></script>',
-                        f"<script>\n{renderer}</script>")
+    for name in ("analytics.js", "assistant.js", "dashboard.js"):
+        script = (web / name).read_text(encoding="utf-8")
+        html = html.replace(f'<script src="/assets/{name}"></script>',
+                            f"<script>\n{script}</script>")
     html = html.replace('<script src="/assets/live.js"></script>',
                         "<script>\n" + offline.replace("/*REPORTS*/", safe_json) + "</script>")
     return html

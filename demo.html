@@ -117,6 +117,23 @@ button:disabled{opacity:.55;cursor:default}
   .forecast strong{display:block;margin:0}
   #gain{margin:0;justify-self:start}
 }
+.assistant{margin-top:20px;border-top:3px solid #008268}
+.local-model{font-size:13px;font-weight:600;color:var(--green)}
+#ask-help{margin-top:4px;font-weight:400}
+#ask-form,#examples{display:flex;gap:8px}
+#ask-form{margin:14px 0 10px}
+#question{flex:1;min-width:0;font:inherit;color:var(--ink);border:1px solid #9db8b4;border-radius:9px;padding:10px 12px}
+#question:focus-visible{outline:3px solid #1787bd;outline-offset:2px}
+#examples{flex-wrap:wrap}
+#examples button{font-size:13px;text-align:left;color:var(--green);border-radius:8px;padding:6px 10px;background:#edf5f3}
+#examples button:hover{background:#d3eee4}
+#answer{margin-top:16px;border-left:3px solid var(--green);padding:3px 14px;overflow-wrap:anywhere}
+#answer-body{font-size:15px;max-width:85ch;white-space:pre-line;margin:5px 0;color:#3f5861}
+@media(max-width:540px){
+  .assistant{margin-top:14px}
+  .assistant .row{gap:4px 12px}
+  #question{padding:9px}
+}
 </style>
 </head>
 <body>
@@ -170,6 +187,27 @@ button:disabled{opacity:.55;cursor:default}
         <div>Duplicate rate<strong id="duplicate-rate"></strong></div>
         <div>Validation time<strong id="duration"></strong></div>
         <button id="export" class="secondary">Save KPI summary</button>
+      </div>
+    </section>
+    <section class="panel assistant" aria-labelledby="ask-title">
+      <div class="row">
+        <h2 id="ask-title">Ask TraceDesk</h2>
+        <span class="local-model">Local AI prototype · Read only</span>
+      </div>
+      <p class="small" id="ask-help">Ask about this report in English. Your question stays in this browser.</p>
+      <form id="ask-form">
+        <label class="sr-only" for="question">Question about the current report</label>
+        <input id="question" type="text" maxlength="200" required autocomplete="off" spellcheck="false"
+               aria-describedby="ask-help" placeholder="Why are records on hold?">
+        <button class="primary" type="submit">Ask</button>
+      </form>
+      <div id="examples" role="group" aria-label="Example questions"></div>
+      <div id="reply" role="status" aria-atomic="true">
+        <div id="answer" hidden>
+          <strong id="answer-title"></strong>
+          <p id="answer-body"></p>
+          <span class="small" id="source"></span>
+        </div>
       </div>
     </section>
     <section class="panel planner" id="planner" aria-labelledby="plan-heading">
@@ -254,9 +292,9 @@ function project(groups, selected) {
   return {released, additional};
 }
 
-function showAnalytics(report) {
+function showAnalytics(report, index) {
   const {ready, held, total, duration = 'Offline sample'} = report;
-  const {fixes, groups} = indexIssues(report.cases);
+  const {fixes, groups} = index;
   const duplicates = fixes.get('duplicate')?.affected || 0;
   const readiness = rate(ready, total);
   const errorRate = rate(held, total);
@@ -318,6 +356,207 @@ function showAnalytics(report) {
   }
   el('reset').onclick = () => { selected.clear(); update(); };
   update();
+}
+</script>
+<script>
+// Local, supervised nearest-neighbour classifier. Only labelled questions
+// contribute to the model. Report fields never become training examples.
+const questionExamples = {
+  summary: [
+    'Summarize this report', 'How many records are ready?', 'Is this file ready?', 'Readiness rate',
+    'Can I import all rows?', 'How many passed validation?', 'How many records?',
+    'What percentage is ready for import?', 'Give me a summary of the CSV',
+    'Is the data ready?', 'How good is my data quality?', 'Total record count', 'What is the import status?',
+  ],
+  blockers: [
+    'Why is the readiness rate low?', 'Why are records on hold?', 'What is blocking the import?', 'Why did rows fail?',
+    'What went wrong?', 'What is wrong with my CSV?', 'What is wrong with my data?', 'Explain the errors', 'Error rate', 'List issues',
+    'How many rows have problems?', 'Which checks failed?', 'Why are records blocked?', 'What are the issues with this file?',
+    'How many records are on hold?', 'List affected lines',
+  ],
+  priority: [
+    'What should I fix first?', 'Which issue has the biggest impact?',
+    'Where should I start?', 'What is the top priority?', 'Recommend a fix',
+    'Which correction would release the most records?', 'How can I improve readiness?',
+    'What should I do next?', 'Prioritize fixes', 'What is the best next step?',
+  ],
+  duplicate: [
+    'Explain duplicates', 'Which IDs are duplicated?', 'Why are customer IDs duplicated?', 'Duplicate rate',
+    'Which lines share an ID?', 'How many duplicate records are there?',
+    'How do I fix duplicate IDs?', 'How many records share an ID?', 'Repeated customer IDs',
+    'What happens if I fix duplicate IDs?', 'What if I fix duplicates?', 'How many rows will be released if I fix duplicates?', 'Which records have duplicate customer IDs?',
+  ],
+  missing_id: [
+    'Which records have no ID?', 'Missing ID', 'Explain missing customer IDs',
+    'How do I fix blank IDs?', 'Which lines need customer IDs?', 'Missing identifiers',
+    'How many rows lack an ID?', 'What if I fix missing IDs?', 'How many records have a missing ID?',
+  ],
+  missing_email: [
+    'Which emails are missing?', 'How many records lack email addresses?',
+    'Missing email', 'Why are blank emails an issue?', 'How do I fix missing emails?',
+    'Which lines have no email?', 'Which records are missing emails?', 'What if I fix missing emails?',
+  ],
+  owner: [
+    'Explain unknown teams', 'Which lines have an invalid owner?', 'Missing team',
+    'How do I fix team assignments?', 'Which owners are unrecognized?', 'Are any teams invalid?',
+    'How many records have unknown teams?', 'What if I fix unknown teams?',
+  ],
+  unsupported: [
+    'How many duplicate emails?', 'Which team has the most issues?', 'Are emails invalid?',
+    'How many invalid IDs?', 'How many email addresses?', 'How many teams?',
+    'Which records have duplicate owners?', 'What is the most common issue?',
+    'Which email addresses are duplicates?', 'How many customer IDs?', 'Missing records',
+  ],
+  timing: [
+    'How long did validation take?', 'Validation time', 'How fast was the check?',
+    'What was the processing time?', 'How many milliseconds did it take?',
+  ],
+};
+
+const classifyQuestion = (() => {
+  const skip = new Set(('a an the this my that it do does did have had is was are were i we can ' +
+    'of for in on at there please tell me show list explain what how many why which give ' +
+    'some any all about with has could you would these to and').split(' '));
+  const forms = new Map(Object.entries({
+    customers: 'record', records: 'record', rows: 'record', row: 'record', lines: 'record', line: 'record',
+    ids: 'id', emails: 'email', addresses: 'address', teams: 'team', owners: 'owner',
+    issues: 'issue', problems: 'issue', errors: 'error', fixes: 'fix', duplicates: 'duplicate',
+    resolve: 'fix', fixed: 'fix', rejected: 'fail', duplicated: 'duplicate', failed: 'fail', held: 'hold', blocked: 'blocking',
+    summarise: 'summarize', prioritise: 'prioritize', unrecognised: 'unrecognized',
+    percentage: 'rate', percent: 'rate', readiness: 'ready', checks: 'check',
+    without: 'missing', blank: 'missing', no: 'missing', lack: 'missing',
+  }));
+  function tokens(text) {
+    return (text.toLowerCase().replace(/e-mail/g, 'email').match(/[a-z0-9]+/g) || [])
+      .filter(word => !skip.has(word)).map(word => forms.get(word) || word);
+  }
+
+  // Binary term frequency and smoothed inverse document frequency.
+  const documents = [];
+  const frequencies = new Map();
+  for (const [intent, examples] of Object.entries(questionExamples)) {
+    for (const example of examples) {
+      const terms = new Set(tokens(example));
+      documents.push({intent, terms});
+      for (const term of terms) frequencies.set(term, (frequencies.get(term) || 0) + 1);
+    }
+  }
+  const weights = new Map();
+  for (const [term, count] of frequencies) {
+    weights.set(term, (1 + Math.log((1 + documents.length) / (1 + count))) ** 2);
+  }
+  function norm(terms) {
+    return Math.sqrt([...terms].reduce((sum, term) => sum + weights.get(term), 0));
+  }
+  for (const doc of documents) doc.length = norm(doc.terms);
+
+  return question => {
+    if (!question || question.length > 200) return null;
+    // Only explicit line requests can select evidence by number.
+    const line = question.match(/^(?:(?:please )?(?:explain|check|why (?:is|was)|what (?:is|went) wrong (?:with|on)) )?(?:csv )?line #?(\d{1,7})(?: (?:on hold|blocked|flagged))?[?.!]?$/i);
+    if (line) return {intent: 'line', number: Number(line[1])};
+    question = question.replace(/\bnot ready\b/gi, 'on hold')
+      .replace(/\b\d+ (?=(?:rows|records) (?:on hold|blocked)\b)/gi, '');
+    if (/[^a-z\s?.!',_-]|\b(and|or|not|except|never)\b/i.test(question)) return null;
+    const terms = new Set(tokens(question));
+    if (!terms.size || [...terms].some(term => !weights.has(term))) return null;
+    // Keep distinct checks separate, even when the words look very similar.
+    const email = terms.has('email') || terms.has('address');
+    const team = terms.has('team') || terms.has('owner');
+    const id = terms.has('id') || terms.has('identifiers') || terms.has('duplicate');
+    if (Number(email) + Number(team) + Number(id) > 1) return null;
+    if (email && !terms.has('missing')) return null;
+    if (terms.has('duplicate') && terms.has('missing')) return null;
+    const length = norm(terms);
+    const scores = new Map();
+    for (const doc of documents) {
+      let dot = 0;
+      for (const term of terms) if (doc.terms.has(term)) dot += weights.get(term);
+      const similarity = dot / (length * doc.length);
+      scores.set(doc.intent, Math.max(scores.get(doc.intent) || 0, similarity));
+    }
+    const [[intent, best], [, second]] = [...scores].sort((a, b) => b[1] - a[1]);
+    // Similarity is a retrieval score, not a probability of correctness.
+    if (intent === 'unsupported') return null;
+    if (email && intent !== 'missing_email') return null;
+    if (team && intent !== 'owner') return null;
+    if (id && !['duplicate', 'missing_id'].includes(intent)) return null;
+    if (best < 0.62 || best - second < 0.08) return null;
+    return {intent};
+  };
+})();
+
+function lineSample(lines) {
+  const unique = [...new Set(lines)].sort((a, b) => a - b);
+  const rest = unique.length > 6 ? ' and ' + (unique.length - 6) + ' more' : '';
+  return (unique.length === 1 ? 'Line ' : 'Lines ') + unique.slice(0, 6).join(', ') + rest + '.';
+}
+
+function answerQuestion(report, question, index) {
+  const match = classifyQuestion(question.trim());
+  const unsupported = {
+    intent: 'unsupported', heading: 'I can’t verify that from this report.',
+    detail: 'Ask about one check, readiness, or a CSV line. I can suggest fixes but cannot change records.',
+  };
+  if (!match) return unsupported;
+  const {intent, number} = match;
+  const {total, ready, held, cases} = report;
+  if (intent === 'line') {
+    const issues = cases.filter(issue => issue.lines.includes(number));
+    if (!issues.length) return {...unsupported,
+      detail: 'No issue lists that line. A blank, absent or passing line may be missing from the issue list.'};
+    return {intent, heading: 'Line ' + number + ' is on hold.',
+      detail: issues.map(issue => issue.title + '. ' + issue.reason + ' ' + issue.action).join('\n')};
+  }
+  if (intent === 'timing') {
+    if (!report.duration || report.duration === 'Unavailable') {
+      return {...unsupported, detail: 'No validation time was recorded. Try the live dashboard.'};
+    }
+    return {intent, heading: 'Validation took ' + report.duration + '.',
+      detail: 'This measures the CSV checks on the server, excluding upload and display time.'};
+  }
+  const {fixes, groups} = index || indexIssues(cases);
+  const counts = [...fixes.values()].map(fix => fix.title + ' (' + fix.affected + ')');
+  if (intent === 'summary' || intent === 'blockers') {
+    const heading = ready + ' of ' + total + ' ready (' + rate(ready, total) + '). ' +
+      held + ' on hold (' + rate(held, total) + ' error rate).';
+    const detail = held ? counts.join(' · ') + '. ' + lineSample(cases.flatMap(issue => issue.lines)) +
+      ' Each held record counts once, even if it fails several checks.' :
+      'All records passed these four checks. Email validity and existing CRM records still need review.';
+    return {intent, heading, detail};
+  }
+  const {additional} = project(groups, new Set());
+  if (intent === 'priority') {
+    if (!held) return {intent, heading: 'No issues to prioritise.',
+      detail: 'All four checks passed. Verify the source before importing.'};
+    const gain = Math.max(0, ...additional.values());
+    if (!gain) return {intent, heading: 'No single fix would release a record.',
+      detail: 'Every held record has multiple issues. Try a combination in Compare fixes.'};
+    const top = [...fixes.values()].filter(fix => additional.get(fix.code) === gain);
+    const names = top.map(fix => fix.title[0].toLowerCase() + fix.title.slice(1));
+    const action = top.length === 1 ? cases.find(issue => issue.code === top[0].code).action + ' ' : '';
+    return {intent, heading: top.length === 1 ? 'Start with the ' + names[0] + ' issue.' :
+      'Equal impact for ' + names.join(' and ') + '.',
+      detail: 'Resolving ' + (top.length > 1 ? 'any one of these checks' : 'this issue') +
+        ' across the file could raise readiness from ' + ready + '/' + total + ' to ' +
+        (ready + gain) + '/' + total + ' (' + rate(ready + gain, total) +
+        '). ' + action + 'Validate a corrected copy to confirm.'};
+  }
+
+  const titles = {duplicate: 'Duplicate customer ID', missing_id: 'Missing customer ID',
+    missing_email: 'Missing email', owner: 'Unknown team'};
+  const fix = fixes.get(intent);
+  if (!fix) return {intent, heading: titles[intent] + ' · 0 of ' + total + ' records',
+    detail: 'No rows failed this check in the current file.'};
+  const issues = cases.filter(issue => issue.code === intent);
+  const sample = lineSample(issues.flatMap(issue => issue.lines));
+  const gain = additional.get(intent) || 0;
+  return {intent, heading: fix.title + ' · ' + fix.affected + ' of ' + total +
+      ' records (' + rate(fix.affected, total) + ')',
+    detail: sample + ' ' + issues[0].reason +
+      ' ' + issues[0].action + '\nFixing only this issue could release ' + gain +
+      (gain === 1 ? ' record.' : ' records.') + ' Projected readiness would be ' +
+      (ready + gain) + '/' + total + ' (' + rate(ready + gain, total) + ').'};
 }
 </script>
 <script>
@@ -386,11 +625,43 @@ function showSummary(report) {
   }
 }
 
+function showAssistant(report, index) {
+  const input = el('question');
+  input.value = '';
+  el('answer').hidden = true;
+  for (const id of ['answer-title', 'answer-body', 'source']) put(id, '');
+  input.oninput = () => { el('answer').hidden = true; };
+
+  function ask() {
+    const result = answerQuestion(report, input.value, index);
+    put('answer-title', result.heading);
+    put('answer-body', result.detail);
+    put('source', result.intent === 'unsupported' ? 'Try an example above.' :
+      'Source · ' + report.name + ' · Current validation results');
+    el('answer').hidden = false;
+  }
+  el('ask-form').onsubmit = event => {
+    event.preventDefault();
+    ask();
+  };
+  el('examples').replaceChildren();
+  const questions = report.held
+    ? ['Why are records on hold?', 'What should I fix first?', 'Explain line ' + report.cases[0].lines[0]]
+    : ['How many records are ready?', 'Any duplicates?', 'What should I fix first?'];
+  for (const question of questions) {
+    const button = add(el('examples'), 'button', '', question);
+    button.type = 'button';
+    button.onclick = () => { input.value = question; ask(); };
+  }
+}
+
 function showReport(report, sample) {
   el('before').setAttribute('aria-pressed', sample === 0);
   el('after').setAttribute('aria-pressed', sample === 1);
   showSummary(report);
-  showAnalytics(report);
+  const index = indexIssues(report.cases);
+  showAnalytics(report, index);
+  showAssistant(report, index);
   const issues = report.cases;
   let start = 0;
 

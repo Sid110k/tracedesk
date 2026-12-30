@@ -36,10 +36,25 @@ def check_planner(page):
     expect(page.locator("#gain")).to_have_text("+0 ready")
 
 
+def check_assistant(page):
+    page.locator("#examples button").first.click()
+    expect(page.locator("#answer-title")).to_contain_text("8 of 12 ready")
+    question = page.locator("#question")
+    question.fill("What should I fix first?")
+    question.press("Enter")
+    expect(page.locator("#answer-body")).to_contain_text("8/12 to 10/12")
+    expect(page.locator("#ready")).to_have_text("8")
+    expect(page.locator("#options input:checked")).to_have_count(0)
+    question.fill("Delete the records")
+    page.locator("#ask-form button").click()
+    expect(page.locator("#answer-title")).to_contain_text("can’t verify")
+
+
 def run(page):
     page.goto("http://127.0.0.1:8000/")
     expect(page.locator("#held")).to_have_text("4")
     expect(page.locator("#duration")).to_have_text(re.compile(r"^\d+\.\d{3} ms$"))
+    check_assistant(page)
     check_planner(page)
     expect(page.locator("#evidence")).to_contain_text("Lines 3, 8")
     page.get_by_role("button", name="Missing email").click()
@@ -51,6 +66,10 @@ def run(page):
 
     page.locator("#after").click()
     expect(page.locator("#ready")).to_have_text("12")
+    expect(page.locator("#answer")).to_be_hidden()
+    expect(page.locator("#question")).to_have_value("")
+    page.locator("#examples button").first.click()
+    expect(page.locator("#answer-title")).to_contain_text("12 of 12 ready")
     expect(page.locator("#count")).to_have_text("0")
     expect(page.locator("#readiness")).to_have_text("100%")
     expect(page.locator("#error-rate")).to_have_text("0%")
@@ -109,10 +128,15 @@ def run(page):
     expect(page.locator("#choose")).to_be_hidden()
     expect(page.locator("#strip .hold")).to_have_count(4)
     expect(page.locator("#duration")).to_have_text("Offline sample")
+    check_assistant(page)
     check_planner(page)
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     page.locator("#after").click()
     expect(page.locator("#ready")).to_have_text("12")
+    expect(page.locator("#answer")).to_be_hidden()
+    expect(page.locator("#question")).to_have_value("")
+    page.locator("#examples button").first.click()
+    expect(page.locator("#answer-title")).to_contain_text("12 of 12 ready")
     expect(page.locator("#strip .hold")).to_have_count(0)
 
 

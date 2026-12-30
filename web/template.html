@@ -59,6 +59,27 @@
         <button id="export" class="secondary">Save KPI summary</button>
       </div>
     </section>
+    <section class="panel assistant" aria-labelledby="ask-title">
+      <div class="row">
+        <h2 id="ask-title">Ask TraceDesk</h2>
+        <span class="local-model">Local AI prototype · Read only</span>
+      </div>
+      <p class="small" id="ask-help">Ask about this report in English. Your question stays in this browser.</p>
+      <form id="ask-form">
+        <label class="sr-only" for="question">Question about the current report</label>
+        <input id="question" type="text" maxlength="200" required autocomplete="off" spellcheck="false"
+               aria-describedby="ask-help" placeholder="Why are records on hold?">
+        <button class="primary" type="submit">Ask</button>
+      </form>
+      <div id="examples" role="group" aria-label="Example questions"></div>
+      <div id="reply" role="status" aria-atomic="true">
+        <div id="answer" hidden>
+          <strong id="answer-title"></strong>
+          <p id="answer-body"></p>
+          <span class="small" id="source"></span>
+        </div>
+      </div>
+    </section>
     <section class="panel planner" id="planner" aria-labelledby="plan-heading">
       <div class="row">
         <h2 id="plan-heading">Compare fixes</h2>
@@ -95,6 +116,7 @@
   <footer class="meta"><span>Four checks run in Python and SQLite. No CRM data is changed.</span><span id="privacy">Use fictional data only · 1 MiB limit</span></footer>
 </main>
 <script src="/assets/analytics.js"></script>
+<script src="/assets/assistant.js"></script>
 <script src="/assets/dashboard.js"></script>
 <script src="/assets/live.js"></script>
 </body>

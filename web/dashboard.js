@@ -63,11 +63,43 @@ function showSummary(report) {
   }
 }
 
+function showAssistant(report, index) {
+  const input = el('question');
+  input.value = '';
+  el('answer').hidden = true;
+  for (const id of ['answer-title', 'answer-body', 'source']) put(id, '');
+  input.oninput = () => { el('answer').hidden = true; };
+
+  function ask() {
+    const result = answerQuestion(report, input.value, index);
+    put('answer-title', result.heading);
+    put('answer-body', result.detail);
+    put('source', result.intent === 'unsupported' ? 'Try an example above.' :
+      'Source · ' + report.name + ' · Current validation results');
+    el('answer').hidden = false;
+  }
+  el('ask-form').onsubmit = event => {
+    event.preventDefault();
+    ask();
+  };
+  el('examples').replaceChildren();
+  const questions = report.held
+    ? ['Why are records on hold?', 'What should I fix first?', 'Explain line ' + report.cases[0].lines[0]]
+    : ['How many records are ready?', 'Any duplicates?', 'What should I fix first?'];
+  for (const question of questions) {
+    const button = add(el('examples'), 'button', '', question);
+    button.type = 'button';
+    button.onclick = () => { input.value = question; ask(); };
+  }
+}
+
 function showReport(report, sample) {
   el('before').setAttribute('aria-pressed', sample === 0);
   el('after').setAttribute('aria-pressed', sample === 1);
   showSummary(report);
-  showAnalytics(report);
+  const index = indexIssues(report.cases);
+  showAnalytics(report, index);
+  showAssistant(report, index);
   const issues = report.cases;
   let start = 0;
 

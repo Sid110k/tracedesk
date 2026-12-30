@@ -10,6 +10,30 @@ Start the [local dashboard](#run-the-dashboard-and-api-on-macos) and open [Trace
 
 Select **Upload CSV** to check your own fictional file. The dashboard sends it immediately to the local server. If the file is rejected, the previous results disappear and an error explains what to check. Fix the source copy and upload it again, even if its name is unchanged.
 
+## Ask TraceDesk
+
+Try **Ask TraceDesk** in the local dashboard or the standalone demo. Choose an example or type one short English question and press Enter. On the original sample, try these questions.
+
+| Question | What to look for |
+|---|---|
+| Why are records on hold? | Four records on lines 3, 8, 9 and 11 fail three checks across the file. |
+| What should I fix first? | Resolving duplicate IDs could raise readiness from 8/12 to 10/12. Verify both IDs against the source. |
+| Explain line 9 | The email is missing. Ask the record owner to check the source. |
+| Are the emails invalid? | The assistant cannot verify email validity. The checker only flags empty values. |
+
+Switch to **Corrected sample**. The question and answer clear. Asking about duplicates now returns zero affected records. The assistant uses the current validation result even if you have selected hypothetical fixes.
+
+### How the assistant works
+
+[The classifier](web/assistant.js) runs in the browser. At startup it builds a nearest-neighbour model from labelled English examples. It represents a question with binary term frequencies and inverse document frequency (TF-IDF), then compares it to examples using cosine similarity. The highest scoring intent selects a response template. The model also includes examples of unsupported questions. An explicit CSV line request uses a direct lookup.
+
+The checker supplies the counts, reported line numbers, reasons and next steps. [The same projection logic](web/analytics.js) powers both **Compare fixes** and the recommendation. An issue that affects many rows may release none if the same rows also fail another check. Each recommendation assumes you correct the selected issue everywhere without introducing new errors.
+
+- Questions stay in the browser. TraceDesk makes no model API call, saves no question history and has no write access to your CRM. The live dashboard still sends the CSV to your local validation server.
+- This is a small text classifier with fixed response templates. It handles one question at a time and has no conversational memory. It cannot retrieve customer details, validate email addresses or answer questions about historical uploads.
+- Unknown terms, conflicting fields, weak matches and close scores can trigger a refusal. A match needs at least 0.62 cosine similarity and a gap of at least 0.08 over the next intent. These prototype thresholds still need independent evaluation. Unfamiliar wording can produce a refusal or a wrong match.
+- A missing line in the issue list does not prove that a row passed. CSV files can contain blank lines. Ask about a line shown in **Issues to review**.
+
 ## Compare fixes before editing a file
 
 On the original sample, **8 of 12 records are ready**. The error rate is 33.33% and the duplicate rate is 16.67%. Both rows with the same ID count as duplicates. They are already included in the four held rows.
@@ -64,9 +88,8 @@ Install [Python 3.10 or newer](https://www.python.org/downloads/macos/) if neede
 
 ```sh
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m uvicorn tracedesk.api.main:app --host 127.0.0.1 --port 8000
+.venv/bin/python3 -m pip install -r requirements.txt
+.venv/bin/python3 -m uvicorn tracedesk.api.main:app --host 127.0.0.1 --port 8000
 ```
 
 Open [the dashboard](http://127.0.0.1:8000/) for the review screen or [the interactive API docs](http://127.0.0.1:8000/docs) to try an upload. Or open a second Terminal window in the repository folder and run the following commands.
@@ -77,7 +100,7 @@ curl -F 'file=@examples/import.csv' http://127.0.0.1:8000/api/v1/validate
 curl -F 'file=@examples/corrected.csv' http://127.0.0.1:8000/api/v1/validate
 ```
 
-Press Control-C in the server window to stop it. To restart later, activate the environment with `source .venv/bin/activate` and repeat the Uvicorn command.
+Press Control-C in the server window to stop it. To restart later, repeat the Uvicorn command from the project folder.
 
 ### API responses
 
@@ -100,19 +123,19 @@ This local API has no authentication. Keep it on the loopback address and use fi
 
 ### Run the Python tests
 
-With the virtual environment active, install the API dependencies and HTTPX test client. Tests run without a separate server.
+From the project directory, install the API dependencies and HTTPX test client. Tests run without a separate server.
 
 ```sh
-python -m pip install -r requirements-dev.txt
-python -m unittest discover -s tests -v
+.venv/bin/python3 -m pip install -r requirements-dev.txt
+.venv/bin/python3 -m unittest discover -s tests -v
 ```
 
 ### Verify metrics and performance
 
-Run the analytics tests with Node.js 20 or later. No npm dependencies are required. The dashboard itself works without Node.js.
+Run the analytics and assistant tests with Node.js 20 or later. The assistant tests call the Python checker using `python3` or the interpreter named by the `PYTHON` environment variable. No npm dependencies are required. The dashboard itself works without Node.js.
 
 ```sh
-node --test tests/analytics.test.js
+node --test tests/*.test.js
 python benchmark.py
 ```
 
@@ -120,13 +143,12 @@ The [benchmark](benchmark.py) builds 1,000 fictional records, including rows tha
 
 ### Optional browser test
 
-With the server running, open a second Terminal in the repository folder. This test exercises the sample switch, issue selection, KPI recalculation, overlapping fixes, downloads, upload errors, rechecks, pagination, a narrow viewport and the offline demo.
+With the server running, open a second Terminal in the repository folder. This test exercises the sample switch, issue selection, question submission, answer reset, KPI recalculation, overlapping fixes, downloads, upload errors, rechecks, pagination, a narrow viewport and the offline demo.
 
 ```sh
-source .venv/bin/activate
-python -m pip install playwright
-python -m playwright install chromium
-python tests/browser_smoke.py
+.venv/bin/python3 -m pip install playwright
+.venv/bin/python3 -m playwright install chromium
+.venv/bin/python3 tests/browser_smoke.py
 ```
 
 ## How the dashboard works

@@ -15,7 +15,7 @@ evaluate the reliability of AI-assisted recommendations.
 | Phase 2 | Live CSV Validation Dashboard | Completed |
 | Phase 3 | Product Requirements and Planning | In Progress |
 | Phase 4 | Data Quality Analytics and KPIs | Implemented |
-| Phase 5 | AI Integration | Planned |
+| Phase 5 | AI Integration | Local prototype |
 | Phase 6 | AI Reliability Evaluation | Planned |
 | Phase 7 | Workflow Automation and Testing | Planned |
 | Phase 8 | Final Documentation and Release | Planned |
@@ -108,7 +108,9 @@ through a browser-based interface.
 
 ### Phase 5 – AI Integration
 
-**Status** Planned
+**Status** Local prototype, pending reliability evaluation
+
+[Try Ask TraceDesk](../../README.md#ask-tracedesk) · [Read the regression tests](../../tests/assistant.test.js)
 
 **Related Story** US-11
 

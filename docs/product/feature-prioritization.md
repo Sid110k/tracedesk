@@ -80,7 +80,7 @@ Features intentionally deferred to future releases.
 
 | Story ID | Feature | Reason |
 |---|---|---|
-| US-11 | AI-Assisted Explanations | Requires AI implementation |
+| US-11 | Wider release of AI-Assisted Explanations | Local prototype needs reliability evaluation |
 | US-12 | AI Reliability Evaluation | Depends on AI functionality |
 
 Additional exclusions include:
@@ -105,12 +105,9 @@ releasing AI-generated recommendations to users.
 
 ## 9. Development Decision
 
-The immediate development priority is to establish
-measurable data quality indicators and improve the
-corrective action workflow.
-
-AI capabilities will follow once the underlying
-validation results and evaluation criteria are established.
+The local assistant uses the validated report and the corrective
+action calculations. Evaluate it against independent examples before
+recommending wider use.
 
 ## 10. Release Success Criteria
 

@@ -50,7 +50,7 @@ operations and automated workflows.
 | FR-09 | Provide a REST API | High | Implemented |
 | FR-10 | Display advanced data quality KPIs | High | Implemented |
 | FR-11 | Prioritise corrective actions | High | Implemented |
-| FR-12 | Provide AI-assisted explanations | Medium | Planned |
+| FR-12 | Provide AI-assisted explanations | Medium | Local prototype |
 | FR-13 | Evaluate AI recommendation reliability | High | Planned |
 | FR-14 | Automate validation workflows | Medium | Planned |
 
@@ -109,7 +109,7 @@ measurement before being reported as achieved.
 
 ## 11. Future Enhancements
 
-- AI-assisted error investigation.
+- Broader coverage for natural-language questions.
 - Historical data quality trend analysis.
 - Automated workflow integration.
 - AI agent reliability monitoring.

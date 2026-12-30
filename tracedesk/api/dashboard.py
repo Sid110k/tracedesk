@@ -15,7 +15,7 @@ def dashboard() -> FileResponse:
 
 @router.get("/assets/{name}")
 def asset(name: str) -> FileResponse:
-    if name not in {"analytics.js", "dashboard.css", "dashboard.js", "live.js"}:
+    if name not in {"analytics.js", "assistant.js", "dashboard.css", "dashboard.js", "live.js"}:
         raise HTTPException(404, "Unknown asset.")
     return FileResponse(ROOT / "web" / name)
 

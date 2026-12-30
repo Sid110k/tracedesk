@@ -166,7 +166,7 @@ impactful problems first.
 ## US-11 – AI-Assisted Error Explanation
 
 **Priority** Medium
-**Status** Planned
+**Status** Local prototype, pending reliability evaluation
 **Related Requirement** FR-12
 
 As a CRM Administrator, I want AI-assisted explanations

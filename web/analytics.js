@@ -44,9 +44,9 @@ function project(groups, selected) {
   return {released, additional};
 }
 
-function showAnalytics(report) {
+function showAnalytics(report, index) {
   const {ready, held, total, duration = 'Offline sample'} = report;
-  const {fixes, groups} = indexIssues(report.cases);
+  const {fixes, groups} = index;
   const duplicates = fixes.get('duplicate')?.affected || 0;
   const readiness = rate(ready, total);
   const errorRate = rate(held, total);
