@@ -1,5 +1,6 @@
 """Optional Chromium smoke test. Start the server on localhost:8000 first."""
 import os
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -15,9 +16,31 @@ def upload(page, data, name="batch.csv"):
     expect(page.locator("#choose")).to_be_enabled()
 
 
+def check_planner(page):
+    expect(page.locator("#readiness")).to_have_text("66.67%")
+    expect(page.locator("#error-rate")).to_have_text("33.33%")
+    expect(page.locator("#duplicate-rate")).to_have_text("16.67%")
+    expect(page.locator("#options input").first).to_have_value("duplicate")
+    page.locator('input[value="duplicate"]').check()
+    expect(page.locator("#actual")).to_have_text("8/12 ready (66.67%)")
+    expect(page.locator("#projected")).to_have_text("10/12 ready (83.33%)")
+    expect(page.locator("#ready")).to_have_text("8")
+    page.locator('input[value="owner"]').check()
+    expect(page.locator("#gain")).to_have_text("+3 ready")
+    with page.expect_download() as download:
+        page.locator("#export").click()
+    summary = download.value.path().read_text(encoding="utf-8")
+    assert "Ready: 8 (66.67%)" in summary and "Projected: 11/12" in summary
+    assert "C102" not in summary
+    page.locator("#reset").click()
+    expect(page.locator("#gain")).to_have_text("+0 ready")
+
+
 def run(page):
     page.goto("http://127.0.0.1:8000/")
     expect(page.locator("#held")).to_have_text("4")
+    expect(page.locator("#duration")).to_have_text(re.compile(r"^\d+\.\d{3} ms$"))
+    check_planner(page)
     expect(page.locator("#evidence")).to_contain_text("Lines 3, 8")
     page.get_by_role("button", name="Missing email").click()
     expect(page.locator("#title")).to_have_text("Missing email")
@@ -29,6 +52,10 @@ def run(page):
     page.locator("#after").click()
     expect(page.locator("#ready")).to_have_text("12")
     expect(page.locator("#count")).to_have_text("0")
+    expect(page.locator("#readiness")).to_have_text("100%")
+    expect(page.locator("#error-rate")).to_have_text("0%")
+    expect(page.locator("#duplicate-rate")).to_have_text("0%")
+    expect(page.locator("#planner")).to_be_hidden()
     expect(page.locator("#cases button")).to_have_count(0)
 
     for data, name, message in (
@@ -41,8 +68,21 @@ def run(page):
         expect(page.locator("#error")).to_contain_text(message)
         expect(page.locator("#report")).to_be_hidden()
 
+    upload(page, HEADER + b",,West\n")
+    for code in ("missing_id", "missing_email"):
+        fix = page.locator(f'input[value="{code}"]')
+        fix.check()
+        expect(page.locator("#gain")).to_have_text("+0 ready")
+        fix.uncheck()
+    page.locator('input[value="missing_id"]').check()
+    page.locator('input[value="missing_email"]').check()
+    expect(page.locator("#gain")).to_have_text("+1 ready")
+    expect(page.locator("#ready")).to_have_text("0")
+
     upload(page, HEADER + b"\nX,,East\nx,test@example.com,West\n")
     expect(page.locator("#held")).to_have_text("2")
+    expect(page.locator("#options input:checked")).to_have_count(0)
+    expect(page.locator("#duplicate-rate")).to_have_text("100%")
     expect(page.locator("#evidence")).to_contain_text("Lines 3, 4")
     expect(page.locator("#error")).to_be_hidden()
     upload(page, HEADER + b"X,test@example.com,East\n")
@@ -68,6 +108,9 @@ def run(page):
     page.goto((ROOT / "demo.html").as_uri())
     expect(page.locator("#choose")).to_be_hidden()
     expect(page.locator("#strip .hold")).to_have_count(4)
+    expect(page.locator("#duration")).to_have_text("Offline sample")
+    check_planner(page)
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     page.locator("#after").click()
     expect(page.locator("#ready")).to_have_text("12")
     expect(page.locator("#strip .hold")).to_have_count(0)

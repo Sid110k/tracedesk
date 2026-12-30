@@ -21,7 +21,7 @@ class DashboardTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn("text/html", page.headers["content-type"])
         self.assertIn('type="file"', page.text)
-        for name in ("dashboard.css", "dashboard.js", "live.js"):
+        for name in ("dashboard.css", "analytics.js", "dashboard.js", "live.js"):
             path = "/assets/" + name
             self.assertIn(path, page.text)
             asset = await self.client.get(path)

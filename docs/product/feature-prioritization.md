@@ -37,7 +37,7 @@ or be completed before the next release.
 | US-05 | Validation Dashboard | Implemented |
 | US-06 | Corrective Recommendations | Implemented |
 | US-08 | REST API | Implemented |
-| US-09 | Advanced Data Quality KPIs | Planned |
+| US-09 | Advanced Data Quality KPIs | Implemented |
 
 ### Business Justification
 
@@ -51,7 +51,7 @@ Important capabilities that improve operational efficiency.
 | Story ID | Feature | Status |
 |---|---|---|
 | US-07 | Export Review Notes | Implemented |
-| US-10 | Corrective Action Prioritisation | Planned |
+| US-10 | Corrective Action Prioritisation | Implemented |
 
 ### Business Justification
 

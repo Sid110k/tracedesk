@@ -40,14 +40,36 @@
   <p id="error" role="alert" hidden></p>
   <noscript>Enable JavaScript to check files and review issues.</noscript>
   <div id="report" hidden>
-    <section class="panel summary" aria-label="Validation results">
-      <div class="stat">Records<b id="total"></b></div>
-      <div class="stat">Ready<b id="ready"></b></div>
-      <div class="stat">On hold<b id="held"></b></div>
-      <div class="chart">
-        <div class="row small"><span id="filename"></span><span id="caption"></span></div>
-        <div id="strip" hidden></div>
-        <div id="bar" hidden><div id="progress"></div></div>
+    <section class="panel" aria-label="Validation results">
+      <div class="summary">
+        <div class="stat">Records<b id="total"></b></div>
+        <div class="stat">Ready<b id="ready"></b></div>
+        <div class="stat">On hold<b id="held"></b></div>
+        <div class="chart">
+          <div class="row small"><span id="filename"></span><span id="caption"></span></div>
+          <div id="strip" hidden></div>
+          <div id="bar" hidden><div id="progress"></div></div>
+        </div>
+      </div>
+      <div class="metrics">
+        <div>Readiness<strong id="readiness"></strong></div>
+        <div>Error rate<strong id="error-rate"></strong></div>
+        <div>Duplicate rate<strong id="duplicate-rate"></strong></div>
+        <div>Validation time<strong id="duration"></strong></div>
+        <button id="export" class="secondary">Save KPI summary</button>
+      </div>
+    </section>
+    <section class="panel planner" id="planner" aria-labelledby="plan-heading">
+      <div class="row">
+        <h2 id="plan-heading">Compare fixes</h2>
+        <button id="reset" disabled>Reset</button>
+      </div>
+      <p class="small">Select fixes to see how many more records could pass. Each record needs all its issues resolved.</p>
+      <div id="options"></div>
+      <div class="forecast" aria-live="polite" aria-atomic="true">
+        <div>Actual <strong id="actual"></strong></div>
+        <div>Projected <strong id="projected"></strong></div>
+        <span id="gain"></span>
       </div>
     </section>
     <div class="layout">
@@ -72,6 +94,7 @@
   </div>
   <footer class="meta"><span>Four checks run in Python and SQLite. No CRM data is changed.</span><span id="privacy">Use fictional data only · 1 MiB limit</span></footer>
 </main>
+<script src="/assets/analytics.js"></script>
 <script src="/assets/dashboard.js"></script>
 <script src="/assets/live.js"></script>
 </body>

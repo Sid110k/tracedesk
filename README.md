@@ -4,26 +4,21 @@
 
 [Open the sample data](examples/import.csv) · [Read the SQL checks](tracedesk/checks.sql) · [See the tests](tests) · [Run the dashboard](#run-the-dashboard-and-api-on-macos)
 
-## Product Management & Planning
-
-TraceDesk follows a structured product development approach
-covering business requirements, competitive research,
-feature prioritisation and release planning.
-
-| Document | Description |
-|---|---|
-| [Problem Statement](docs/product/problem-statement.md) | Business challenges and target users |
-| [Product Requirements](docs/product/product-requirements.md) | Functional requirements, constraints and KPIs |
-| [Competitor Analysis](docs/product/competitor-analysis.md) | Market research and competitive positioning |
-| [User Stories](docs/product/user-stories.md) | 13 user stories with acceptance criteria |
-| [Feature Prioritisation](docs/product/feature-prioritization.md) | MoSCoW prioritisation framework |
-| [Product Roadmap](docs/product/product-roadmap.md) | Development milestones and future releases |
-
 ## Try a CSV
 
 Start the [local dashboard](#run-the-dashboard-and-api-on-macos) and open [TraceDesk](http://127.0.0.1:8000/). The original sample runs automatically. Select **Duplicate customer ID** to inspect lines 3 and 8. Select **Save review notes** to download a text file for the selected issue. Switch to **Corrected sample** to run the checks again.
 
 Select **Upload CSV** to check your own fictional file. The dashboard sends it immediately to the local server. If the file is rejected, the previous results disappear and an error explains what to check. Fix the source copy and upload it again, even if its name is unchanged.
+
+## Compare fixes before editing a file
+
+On the original sample, **8 of 12 records are ready**. The error rate is 33.33% and the duplicate rate is 16.67%. Both rows with the same ID count as duplicates. They are already included in the four held rows.
+
+In **Compare fixes**, select **Duplicate customer ID**. Projected readiness rises to **10/12 (83.33%)**. Also select **Missing email** to reach **11/12 (91.67%)**. The actual result stays at 8/12 until you validate a different file.
+
+- Each checkbox assumes you resolve that issue everywhere without introducing new errors. TraceDesk lists the largest standalone gain first. The number beside each remaining choice shows its extra impact given your current selection.
+- A record missing both its ID and email stays on hold until both issues are resolved. **Reset** clears your selections. Each new validation starts a fresh comparison.
+- **Save KPI summary** downloads actual metrics and any selected projection as separate sections. It omits record values and the file name. **Save review notes** still includes evidence for the selected issue.
 
 ## Try the offline demo
 
@@ -90,6 +85,8 @@ Press Control-C in the server window to stop it. To restart later, activate the 
 - `POST /api/v1/validate` accepts one multipart field named `file`. Upload a UTF-8 `.csv` with the header shown above and at least one record. The file limit is 1 MiB (1,048,576 bytes). The whole request can include another 16 KiB for multipart headers and boundaries.
 - A successful check returns HTTP 200 even when rows are on hold. The JSON matches the CLI report. The original sample returns 12 total, 4 held, 8 ready and three cases. Each case lists the source lines, evidence, reason and suggested action. The corrected sample returns `{"total":12,"held":0,"ready":12,"cases":[]}`.
 
+Successful responses also include a `Server-Timing` header. The dashboard reads the `validate` duration in milliseconds, covering CSV parsing, SQLite checks and report construction. This excludes upload, queueing, response encoding and browser rendering. Offline samples show **Offline sample** because they use saved reports.
+
 For rejected requests, read the `detail` field in the JSON response.
 
 | HTTP status | What to check |
@@ -110,9 +107,20 @@ python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
 
+### Verify metrics and performance
+
+Run the analytics tests with Node.js 20 or later. No npm dependencies are required. The dashboard itself works without Node.js.
+
+```sh
+node --test tests/analytics.test.js
+python benchmark.py
+```
+
+The [benchmark](benchmark.py) builds 1,000 fictional records, including rows that fail multiple checks. It verifies 600 ready and 400 held on each run. After one warm-up, 20 runs on Linux x86_64 (AMD EPYC 9V45, Python 3.12.16) measured a median of 1.94 ms and a maximum of 2.96 ms for the checker. The project target is 3 seconds. Hardware, load and data distribution affect results.
+
 ### Optional browser test
 
-With the server running, open a second Terminal in the repository folder. This test exercises the sample switch, issue selection, note download, upload errors, rechecks, pagination, a narrow viewport and the offline demo.
+With the server running, open a second Terminal in the repository folder. This test exercises the sample switch, issue selection, KPI recalculation, overlapping fixes, downloads, upload errors, rechecks, pagination, a narrow viewport and the offline demo.
 
 ```sh
 source .venv/bin/activate
@@ -127,6 +135,7 @@ python tests/browser_smoke.py
 2. [The upload handler](web/live.js) puts a selected file or sample in a form field named `file` and sends it to `POST /api/v1/validate`.
 3. [The API](tracedesk/api/routes.py) checks the upload and calls the same Python and SQLite validation code as the CLI.
 4. [The renderer](web/dashboard.js) displays the returned totals and issues. It uses the line numbers from the report so blank lines in the input do not shift the evidence.
+5. [Analytics](web/analytics.js) groups each held line by the checks it failed. A projection counts a line once when all its checks are selected. Rates use all records as the denominator.
 
 The live dashboard shows the percentage of ready records. The offline demo also has the complete list of sample line numbers, so it can highlight each record. After changing shared HTML, CSS or JavaScript, run `python3 build_demo.py` to refresh the standalone demo.
 
@@ -135,6 +144,21 @@ The live dashboard shows the percentage of ready records. The offline demo also 
 [Python](tracedesk/check.py) reads single-line records, preserves physical line numbers and strips extra spaces. It normalises customer IDs to uppercase and team names to title case, then inserts records into an in-memory SQLite database using bound parameters.
 
 [SQL](tracedesk/checks.sql) finds repeated non-empty keys, missing IDs, blank emails and unknown teams. A separate set of line numbers counts each held record once, even when it fails several checks. Issue notes include the relevant lines and a suggested next step.
+
+## Product Management & Planning
+
+TraceDesk follows a structured product development approach
+covering business requirements, competitive research,
+feature prioritisation and release planning.
+
+| Document | Description |
+|---|---|
+| [Problem Statement](docs/product/problem-statement.md) | Business challenges and target users |
+| [Product Requirements](docs/product/product-requirements.md) | Functional requirements, constraints and KPIs |
+| [Competitor Analysis](docs/product/competitor-analysis.md) | Market research and competitive positioning |
+| [User Stories](docs/product/user-stories.md) | 13 user stories with acceptance criteria |
+| [Feature Prioritisation](docs/product/feature-prioritization.md) | MoSCoW prioritisation framework |
+| [Product Roadmap](docs/product/product-roadmap.md) | Development milestones and future releases |
 
 ## Scope
 

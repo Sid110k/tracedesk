@@ -90,6 +90,33 @@ button:disabled{opacity:.55;cursor:default}
   .primary{padding:10px 15px}
   #upload,#choose{width:100%;justify-content:center}
 }
+.metrics,.forecast,#options,.option{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.metrics,.forecast{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.metrics{border-top:1px solid var(--line);margin-top:19px;padding-top:16px}
+.metrics div{flex:1}
+.metrics strong{display:block;color:var(--ink);font-size:19px}
+#readiness,.impact,#reset,.secondary{color:var(--green)}
+.secondary{font-size:14px;padding:9px 14px;border:1px solid #91b9ae;border-radius:8px}
+.secondary:hover,.option:hover{background:#f4f8f6}
+.planner{margin-top:20px}
+.planner p{margin:4px 0 16px;font-weight:400}
+#reset{font-size:14px;padding:4px}
+.option{flex:1 1 270px;flex-wrap:nowrap;cursor:pointer;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:600}
+.option:has(:checked){background:#effaf6;border-color:var(--green)}
+.option input{width:18px;height:18px;margin:0;accent-color:var(--green);flex-shrink:0}
+.option .small{display:block;font-weight:400}
+.impact{margin-left:auto;font-size:13px;white-space:nowrap}
+.forecast{background:#edf5f3;margin-top:16px;padding:13px 15px;border-radius:9px;gap:10px 24px}
+.forecast strong{color:var(--ink);margin-left:5px;font-size:15px}
+#gain{margin-left:auto;background:#d3eee4;color:#005947;border-radius:6px;padding:3px 9px;font-weight:700}
+@media(max-width:720px){
+  .metrics div{flex:1 0 40%}
+  .secondary{width:100%}
+  .planner{margin-top:14px}
+  .forecast{display:grid;grid-template-columns:1fr;gap:6px}
+  .forecast strong{display:block;margin:0}
+  #gain{margin:0;justify-self:start}
+}
 </style>
 </head>
 <body>
@@ -126,14 +153,36 @@ button:disabled{opacity:.55;cursor:default}
   <p id="error" role="alert" hidden></p>
   <noscript>Enable JavaScript to check files and review issues.</noscript>
   <div id="report" hidden>
-    <section class="panel summary" aria-label="Validation results">
-      <div class="stat">Records<b id="total"></b></div>
-      <div class="stat">Ready<b id="ready"></b></div>
-      <div class="stat">On hold<b id="held"></b></div>
-      <div class="chart">
-        <div class="row small"><span id="filename"></span><span id="caption"></span></div>
-        <div id="strip" hidden></div>
-        <div id="bar" hidden><div id="progress"></div></div>
+    <section class="panel" aria-label="Validation results">
+      <div class="summary">
+        <div class="stat">Records<b id="total"></b></div>
+        <div class="stat">Ready<b id="ready"></b></div>
+        <div class="stat">On hold<b id="held"></b></div>
+        <div class="chart">
+          <div class="row small"><span id="filename"></span><span id="caption"></span></div>
+          <div id="strip" hidden></div>
+          <div id="bar" hidden><div id="progress"></div></div>
+        </div>
+      </div>
+      <div class="metrics">
+        <div>Readiness<strong id="readiness"></strong></div>
+        <div>Error rate<strong id="error-rate"></strong></div>
+        <div>Duplicate rate<strong id="duplicate-rate"></strong></div>
+        <div>Validation time<strong id="duration"></strong></div>
+        <button id="export" class="secondary">Save KPI summary</button>
+      </div>
+    </section>
+    <section class="panel planner" id="planner" aria-labelledby="plan-heading">
+      <div class="row">
+        <h2 id="plan-heading">Compare fixes</h2>
+        <button id="reset" disabled>Reset</button>
+      </div>
+      <p class="small">Select fixes to see how many more records could pass. Each record needs all its issues resolved.</p>
+      <div id="options"></div>
+      <div class="forecast" aria-live="polite" aria-atomic="true">
+        <div>Actual <strong id="actual"></strong></div>
+        <div>Projected <strong id="projected"></strong></div>
+        <span id="gain"></span>
       </div>
     </section>
     <div class="layout">
@@ -158,6 +207,119 @@ button:disabled{opacity:.55;cursor:default}
   </div>
   <footer class="meta"><span>Four checks run in Python and SQLite. No CRM data is changed.</span><span id="privacy">Use fictional data only · 1 MiB limit</span></footer>
 </main>
+<script>
+// Display rounded percentages without hiding rare errors on large uploads.
+function rate(count, total) {
+  if (!count) return '0%';
+  if (count === total) return '100%';
+  const rounded = (100 * count / total).toFixed(2);
+  if (rounded === '100.00') return '>99.99%';
+  if (rounded === '0.00') return '<0.01%';
+  return rounded + '%';
+}
+
+// A fix covers one check across the file. Group identical sets of blockers
+// once so toggling a checkbox only scans the small set of combinations.
+function indexIssues(cases) {
+  const fixes = new Map();
+  const byLine = new Map();
+  for (const {code, title, lines} of cases) {
+    if (!fixes.has(code)) fixes.set(code, {code, title, affected: 0});
+    for (const line of lines) {
+      if (!byLine.has(line)) byLine.set(line, new Set());
+      byLine.get(line).add(code);
+    }
+  }
+  const groups = new Map();
+  for (const blockers of byLine.values()) {
+    for (const code of blockers) fixes.get(code).affected++;
+    const key = [...blockers].sort().join(',');
+    if (!groups.has(key)) groups.set(key, {blockers, count: 0});
+    groups.get(key).count++;
+  }
+  return {fixes, groups};
+}
+
+function project(groups, selected) {
+  let released = 0;
+  const additional = new Map();
+  for (const {blockers, count} of groups.values()) {
+    const remaining = [...blockers].filter(code => !selected.has(code));
+    if (!remaining.length) released += count;
+    if (remaining.length === 1) {
+      const code = remaining[0];
+      additional.set(code, (additional.get(code) || 0) + count);
+    }
+  }
+  return {released, additional};
+}
+
+function showAnalytics(report) {
+  const {ready, held, total, duration = 'Offline sample'} = report;
+  const {fixes, groups} = indexIssues(report.cases);
+  const duplicates = fixes.get('duplicate')?.affected || 0;
+  const readiness = rate(ready, total);
+  const errorRate = rate(held, total);
+  const duplicateRate = rate(duplicates, total);
+  put('readiness', readiness);
+  put('error-rate', errorRate);
+  put('duplicate-rate', duplicateRate);
+  put('duration', duration);
+  el('planner').hidden = !held;
+  el('options').replaceChildren();
+  const selected = new Set();
+  const options = [];
+  const summary = n => n + '/' + total + ' ready (' + rate(n, total) + ')';
+  put('actual', summary(ready));
+
+  function update() {
+    const {released, additional} = project(groups, selected);
+    const projected = summary(ready + released);
+    put('projected', projected);
+    put('gain', '+' + released + ' ready');
+    el('reset').disabled = !selected.size;
+    for (const {code, input, impact} of options) {
+      input.checked = selected.has(code);
+      impact.textContent = input.checked ? 'Selected' : '+' + (additional.get(code) || 0) + ' ready';
+    }
+    el('export').onclick = () => {
+      const note = [
+        'TraceDesk | Validated results', 'Records: ' + total,
+        'Ready: ' + ready + ' (' + readiness + ')',
+        'On hold: ' + held + ' (' + errorRate + ' error rate)',
+        'Duplicate records: ' + duplicates + ' (' + duplicateRate + ')',
+        'Validation time: ' + duration,
+      ];
+      if (selected.size) note.push('', 'Projection only',
+        'Assumed fixes: ' + [...selected].map(code => fixes.get(code).title).join(', '),
+        'Projected: ' + projected, 'Validate a corrected CSV to confirm.');
+      downloadText('tracedesk-kpis.txt', note.join('\n'));
+    };
+  }
+
+  // Rank by the initial gain and keep focus and layout stable as users compare.
+  const initial = project(groups, selected).additional;
+  const score = fix => initial.get(fix.code) || 0;
+  const ranked = [...fixes.values()].sort((a, b) => score(b) - score(a) || b.affected - a.affected);
+  for (const {code, title, affected} of ranked) {
+    const label = add(el('options'), 'label', 'option', '');
+    const input = add(label, 'input', '', '');
+    input.type = 'checkbox';
+    input.value = code;
+    const caption = add(label, 'span', '', title);
+    add(caption, 'span', 'small', affected + (affected === 1 ? ' record' : ' records'));
+    const impact = add(label, 'strong', 'impact', '');
+    options.push({code, input, impact});
+    input.onchange = () => {
+      if (input.checked) selected.add(code);
+      else selected.delete(code);
+      update();
+    };
+  }
+  el('reset').onclick = () => { selected.clear(); update(); };
+  update();
+}
+</script>
 <script>
 // The local API and the standalone demo share one report renderer.
 const el = id => document.getElementById(id);
@@ -186,9 +348,13 @@ function saveNotes(report, issue) {
     ...Array.from(el('evidence').children, node => node.textContent),
     el('action').textContent,
   ].join('\n');
+  downloadText('tracedesk-' + (issue?.code || 'recheck') + '.txt', note);
+}
+
+function downloadText(filename, note) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([note], {type: 'text/plain'}));
-  link.download = 'tracedesk-' + (issue?.code || 'recheck') + '.txt';
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1500);
 }
@@ -215,8 +381,7 @@ function showSummary(report) {
     }
   } else {
     const percent = 100 * report.ready / report.total;
-    put('caption', report.held && percent > 99.9 ? '>99.9% ready' :
-      (report.ready && percent < 0.1 ? '<0.1% ready' : +percent.toFixed(1) + '% ready'));
+    put('caption', report.held + ' on hold');
     el('progress').style.width = percent + '%';
   }
 }
@@ -225,6 +390,7 @@ function showReport(report, sample) {
   el('before').setAttribute('aria-pressed', sample === 0);
   el('after').setAttribute('aria-pressed', sample === 1);
   showSummary(report);
+  showAnalytics(report);
   const issues = report.cases;
   let start = 0;
 

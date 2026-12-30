@@ -51,6 +51,13 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.json()["held"], 2)
         self.assertEqual(response.json()["cases"][0]["lines"], [3, 4])
 
+    async def test_validation_timing_is_separate_from_report(self):
+        for data in (VALID, HEADER + b",,West\n"):
+            response = await self.upload(data)
+            self.assertRegex(response.headers["server-timing"], r"^validate;dur=\d+\.\d{3}$")
+            self.assertEqual(response.json(), analyse(data.decode()))
+        self.assertNotIn("server-timing", (await self.upload(HEADER)).headers)
+
     async def test_malformed_csv(self):
         for data in (
             b"", HEADER, b"wrong,header\nA,B\n", HEADER + b"A,x",

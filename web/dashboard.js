@@ -25,9 +25,13 @@ function saveNotes(report, issue) {
     ...Array.from(el('evidence').children, node => node.textContent),
     el('action').textContent,
   ].join('\n');
+  downloadText('tracedesk-' + (issue?.code || 'recheck') + '.txt', note);
+}
+
+function downloadText(filename, note) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([note], {type: 'text/plain'}));
-  link.download = 'tracedesk-' + (issue?.code || 'recheck') + '.txt';
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1500);
 }
@@ -54,8 +58,7 @@ function showSummary(report) {
     }
   } else {
     const percent = 100 * report.ready / report.total;
-    put('caption', report.held && percent > 99.9 ? '>99.9% ready' :
-      (report.ready && percent < 0.1 ? '<0.1% ready' : +percent.toFixed(1) + '% ready'));
+    put('caption', report.held + ' on hold');
     el('progress').style.width = percent + '%';
   }
 }
@@ -64,6 +67,7 @@ function showReport(report, sample) {
   el('before').setAttribute('aria-pressed', sample === 0);
   el('after').setAttribute('aria-pressed', sample === 1);
   showSummary(report);
+  showAnalytics(report);
   const issues = report.cases;
   let start = 0;
 

@@ -133,7 +133,7 @@ with other applications.
 ## US-09 – Monitor Data Quality KPIs
 
 **Priority** High
-**Status** Planned
+**Status** Implemented
 **Related Requirement** FR-10
 
 As a Business Operations Manager, I want to monitor
@@ -149,7 +149,7 @@ data quality KPIs so that I can make informed decisions.
 ## US-10 – Prioritise Corrective Actions
 
 **Priority** High
-**Status** Planned
+**Status** Implemented
 **Related Requirement** FR-11
 
 As a Data Quality Specialist, I want to prioritise

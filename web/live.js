@@ -27,7 +27,8 @@ async function check(file, sample) {
     const response = await fetch('/api/v1/validate', {method: 'POST', body, signal});
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || 'Check the file and try again.');
-    showReport({...result, name}, sample);
+    const timing = response.headers.get('Server-Timing')?.match(/validate;dur=([0-9.]+)/);
+    showReport({...result, name, duration: timing ? timing[1] + ' ms' : 'Unavailable'}, sample);
   } catch (error) {
     put('status', '');
     const message = error.name === 'Error' ? error.message :

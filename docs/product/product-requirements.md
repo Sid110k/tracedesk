@@ -48,8 +48,8 @@ operations and automated workflows.
 | FR-07 | Provide corrective recommendations | High | Implemented |
 | FR-08 | Export review notes | Medium | Implemented |
 | FR-09 | Provide a REST API | High | Implemented |
-| FR-10 | Display advanced data quality KPIs | High | Planned |
-| FR-11 | Prioritise corrective actions | High | Planned |
+| FR-10 | Display advanced data quality KPIs | High | Implemented |
+| FR-11 | Prioritise corrective actions | High | Implemented |
 | FR-12 | Provide AI-assisted explanations | Medium | Planned |
 | FR-13 | Evaluate AI recommendation reliability | High | Planned |
 | FR-14 | Automate validation workflows | Medium | Planned |
@@ -110,7 +110,6 @@ measurement before being reported as achieved.
 ## 11. Future Enhancements
 
 - AI-assisted error investigation.
-- Intelligent corrective action prioritisation.
 - Historical data quality trend analysis.
 - Automated workflow integration.
 - AI agent reliability monitoring.
