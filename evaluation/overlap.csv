@@ -1,0 +1,7 @@
+customer_id,email,owner
+A,,East
+a,,West
+
+,,North
+B,bee@example.org,Central
+C,cee@example.org,South

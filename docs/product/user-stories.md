@@ -166,7 +166,7 @@ impactful problems first.
 ## US-11 – AI-Assisted Error Explanation
 
 **Priority** Medium
-**Status** Local prototype, pending reliability evaluation
+**Status** Local prototype, initial evaluation available
 **Related Requirement** FR-12
 
 As a CRM Administrator, I want AI-assisted explanations
@@ -183,7 +183,7 @@ natural language.
 ## US-12 – Evaluate AI Reliability
 
 **Priority** High
-**Status** Planned
+**Status** Initial evaluation implemented, pending dashboard review
 **Related Requirement** FR-13
 
 As a Product Manager, I want to evaluate AI-generated

@@ -34,6 +34,16 @@ The checker supplies the counts, reported line numbers, reasons and next steps. 
 - Unknown terms, conflicting fields, weak matches and close scores can trigger a refusal. A match needs at least 0.62 cosine similarity and a gap of at least 0.08 over the next intent. These prototype thresholds still need independent evaluation. Unfamiliar wording can produce a refusal or a wrong match.
 - A missing line in the issue list does not prove that a row passed. CSV files can contain blank lines. Ask about a line shown in **Issues to review**.
 
+## Evaluate AI reliability
+
+Under **Ask TraceDesk**, open **AI reliability** and choose **Run evaluation**. Inspect the cases that need review, compare each expected and actual answer, or download the complete JSON report. Evaluation runs on five fictional CSV fixtures. It leaves the active upload and question unchanged.
+
+The Phase 5 assistant matched 33 of 36 cases. It gave 20 correct answers, made 13 justified refusals and missed three answerable questions. It matched 6 of 8 priority requests. These results describe the bundled checks only.
+
+[Inspect the questions](evaluation/cases.json) · [Read the scoring method and failure analysis](evaluation/README.md)
+
+To run the same evaluation without starting a server, use `node evaluate.js` from the project root. Add `--json` for the full results.
+
 ## Compare fixes before editing a file
 
 On the original sample, **8 of 12 records are ready**. The error rate is 33.33% and the duplicate rate is 16.67%. Both rows with the same ID count as duplicates. They are already included in the four held rows.
@@ -48,7 +58,7 @@ In **Compare fixes**, select **Duplicate customer ID**. Projected readiness rise
 
 Download [demo.html](demo.html) and open it in a browser. Select **Duplicate customer ID** to see why lines 3 and 8 are both on hold. Click **Save review notes** to download a handover note, then select **Corrected sample** to compare the results.
 
-The offline demo contains two precomputed reports from fictional records. It works without a server and has no upload control.
+The offline demo provides two sample reports and a separate evaluation suite built from fictional records. It works without a server and has no upload control.
 
 | Sample | Records | Ready | On hold | Issues |
 | --- | ---: | ---: | ---: | ---: |
@@ -132,7 +142,7 @@ From the project directory, install the API dependencies and HTTPX test client. 
 
 ### Verify metrics and performance
 
-Run the analytics and assistant tests with Node.js 20 or later. The assistant tests call the Python checker using `python3` or the interpreter named by the `PYTHON` environment variable. No npm dependencies are required. The dashboard itself works without Node.js.
+Run the analytics, assistant and evaluation tests with Node.js 20 or later. The assistant tests call the Python checker using `python3` or the interpreter named by the `PYTHON` environment variable. No npm dependencies are required. The dashboard itself works without Node.js.
 
 ```sh
 node --test tests/*.test.js
@@ -143,7 +153,7 @@ The [benchmark](benchmark.py) builds 1,000 fictional records, including rows tha
 
 ### Optional browser test
 
-With the server running, open a second Terminal in the repository folder. This test exercises the sample switch, issue selection, question submission, answer reset, KPI recalculation, overlapping fixes, downloads, upload errors, rechecks, pagination, a narrow viewport and the offline demo.
+With the server running, open a second Terminal in the repository folder. This test exercises the sample switch, issue selection, question submission, answer reset, reliability reporting, KPI recalculation, overlapping fixes, downloads, upload errors, rechecks, pagination, a narrow viewport and the offline demo.
 
 ```sh
 .venv/bin/python3 -m pip install playwright

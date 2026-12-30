@@ -51,7 +51,7 @@ operations and automated workflows.
 | FR-10 | Display advanced data quality KPIs | High | Implemented |
 | FR-11 | Prioritise corrective actions | High | Implemented |
 | FR-12 | Provide AI-assisted explanations | Medium | Local prototype |
-| FR-13 | Evaluate AI recommendation reliability | High | Planned |
+| FR-13 | Evaluate AI recommendation reliability | High | Local evaluation suite |
 | FR-14 | Automate validation workflows | Medium | Planned |
 
 ## 6. Non-Functional Requirements
@@ -75,7 +75,7 @@ operations and automated workflows.
 | Duplicate Record Rate | Records with duplicate IDs / Total records × 100 |
 | Validation Time | Time required to validate a dataset |
 | Manual Effort Reduction | Time saved compared with manual validation |
-| AI Recommendation Accuracy | Correct recommendations / Evaluated recommendations × 100 |
+| AI Recommendation Accuracy | Correct priority responses / All priority requests, including unanswered requests × 100 |
 
 ## 8. Success Criteria
 
@@ -112,4 +112,4 @@ measurement before being reported as achieved.
 - Broader coverage for natural-language questions.
 - Historical data quality trend analysis.
 - Automated workflow integration.
-- AI agent reliability monitoring.
+- Ongoing reliability monitoring with new, independently reviewed cases.

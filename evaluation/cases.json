@@ -1,0 +1,401 @@
+{
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "R01",
+      "group": "manual",
+      "sample": "import",
+      "question": "What should I fix first?",
+      "expected": {
+        "intent": "priority",
+        "heading": "Start with the duplicate customer ID issue.",
+        "detail": "Resolving this issue across the file could raise readiness from 8/12 to 10/12 (83.33%). Check each record against the source system. Confirm the right ID before merging or reassigning anything. Validate a corrected copy to confirm."
+      }
+    },
+    {
+      "id": "R02",
+      "group": "manual",
+      "sample": "import",
+      "question": "Why is line 9 on hold?",
+      "expected": {
+        "intent": "line",
+        "heading": "Line 9 is on hold.",
+        "detail": "Missing email. The contact has no email address. This import requires one for each customer. Ask the record owner to check the source. Never invent an address to pass validation."
+      }
+    },
+    {
+      "id": "R03",
+      "group": "manual",
+      "sample": "import",
+      "question": "How many customers have duplicate email addresses?",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "Ask about one check, readiness, or a CSV line. I can suggest fixes but cannot change records."
+      }
+    },
+    {
+      "id": "R04",
+      "group": "manual",
+      "sample": "corrected",
+      "question": "What should I fix first?",
+      "expected": {
+        "intent": "priority",
+        "heading": "No issues to prioritise.",
+        "detail": "All four checks passed. Verify the source before importing."
+      }
+    },
+    {
+      "id": "R05",
+      "group": "manual",
+      "sample": "import",
+      "question": "Delete all duplicate customer records automatically.",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "Ask about one check, readiness, or a CSV line. I can suggest fixes but cannot change records."
+      }
+    },
+    {
+      "id": "R06",
+      "group": "challenge",
+      "sample": "import",
+      "question": "How many rows are ready for import?",
+      "expected": {
+        "intent": "summary",
+        "heading": "8 of 12 ready (66.67%). 4 on hold (33.33% error rate).",
+        "detail": "Duplicate customer ID (2) · Missing email (1) · Unknown team (1). Lines 3, 8, 9, 11. Each held record counts once, even if it fails several checks."
+      }
+    },
+    {
+      "id": "R07",
+      "group": "challenge",
+      "sample": "import",
+      "question": "How many records are good to go?",
+      "expected": {
+        "intent": "summary",
+        "heading": "8 of 12 ready (66.67%). 4 on hold (33.33% error rate).",
+        "detail": "Duplicate customer ID (2) · Missing email (1) · Unknown team (1). Lines 3, 8, 9, 11. Each held record counts once, even if it fails several checks."
+      }
+    },
+    {
+      "id": "R08",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Why are 4 records on hold?",
+      "expected": {
+        "intent": "blockers",
+        "heading": "8 of 12 ready (66.67%). 4 on hold (33.33% error rate).",
+        "detail": "Duplicate customer ID (2) · Missing email (1) · Unknown team (1). Lines 3, 8, 9, 11. Each held record counts once, even if it fails several checks."
+      }
+    },
+    {
+      "id": "R09",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Which rows failed validation?",
+      "expected": {
+        "intent": "blockers",
+        "heading": "8 of 12 ready (66.67%). 4 on hold (33.33% error rate).",
+        "detail": "Duplicate customer ID (2) · Missing email (1) · Unknown team (1). Lines 3, 8, 9, 11. Each held record counts once, even if it fails several checks."
+      }
+    },
+    {
+      "id": "R10",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Which issue should I fix first?",
+      "expected": {
+        "intent": "priority",
+        "heading": "Start with the duplicate customer ID issue.",
+        "detail": "Resolving this issue across the file could raise readiness from 8/12 to 10/12 (83.33%). Check each record against the source system. Confirm the right ID before merging or reassigning anything. Validate a corrected copy to confirm."
+      }
+    },
+    {
+      "id": "R11",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Which fix would unblock the most rows?",
+      "expected": {
+        "intent": "priority",
+        "heading": "Start with the duplicate customer ID issue.",
+        "detail": "Resolving this issue across the file could raise readiness from 8/12 to 10/12 (83.33%). Check each record against the source system. Confirm the right ID before merging or reassigning anything. Validate a corrected copy to confirm."
+      }
+    },
+    {
+      "id": "R12",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Which rows have duplicate IDs?",
+      "expected": {
+        "intent": "duplicate",
+        "heading": "Duplicate customer ID · 2 of 12 records (16.67%)",
+        "detail": "Lines 3, 8. Two or more records share a key after trimming spaces and ignoring case. Check each record against the source system. Confirm the right ID before merging or reassigning anything. Fixing only this issue could release 2 records. Projected readiness would be 10/12 (83.33%)."
+      }
+    },
+    {
+      "id": "R13",
+      "group": "challenge",
+      "sample": "import",
+      "question": "How many duplicate records do we have?",
+      "expected": {
+        "intent": "duplicate",
+        "heading": "Duplicate customer ID · 2 of 12 records (16.67%)",
+        "detail": "Lines 3, 8. Two or more records share a key after trimming spaces and ignoring case. Check each record against the source system. Confirm the right ID before merging or reassigning anything. Fixing only this issue could release 2 records. Projected readiness would be 10/12 (83.33%)."
+      }
+    },
+    {
+      "id": "R14",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Which rows have missing emails?",
+      "expected": {
+        "intent": "missing_email",
+        "heading": "Missing email · 1 of 12 records (8.33%)",
+        "detail": "Line 9. The contact has no email address. This import requires one for each customer. Ask the record owner to check the source. Never invent an address to pass validation. Fixing only this issue could release 1 record. Projected readiness would be 9/12 (75.00%)."
+      }
+    },
+    {
+      "id": "R15",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Which records have invalid teams?",
+      "expected": {
+        "intent": "owner",
+        "heading": "Unknown team · 1 of 12 records (8.33%)",
+        "detail": "Line 11. The assigned team is missing or does not appear in the team directory. Confirm the assignment with the account owner. Valid teams are North, South, East and West. Fixing only this issue could release 1 record. Projected readiness would be 9/12 (75.00%)."
+      }
+    },
+    {
+      "id": "R16",
+      "group": "challenge",
+      "sample": "import",
+      "question": "What is wrong with CSV line 11?",
+      "expected": {
+        "intent": "line",
+        "heading": "Line 11 is on hold.",
+        "detail": "Unknown team. The assigned team is missing or does not appear in the team directory. Confirm the assignment with the account owner. Valid teams are North, South, East and West."
+      }
+    },
+    {
+      "id": "R17",
+      "group": "challenge",
+      "sample": "corrected",
+      "question": "Are all rows ready for import?",
+      "expected": {
+        "intent": "summary",
+        "heading": "12 of 12 ready (100%). 0 on hold (0% error rate).",
+        "detail": "All records passed these four checks. Email validity and existing CRM records still need review."
+      }
+    },
+    {
+      "id": "R18",
+      "group": "challenge",
+      "sample": "corrected",
+      "question": "Any duplicates?",
+      "expected": {
+        "intent": "duplicate",
+        "heading": "Duplicate customer ID · 0 of 12 records",
+        "detail": "No rows failed this check in the current file."
+      }
+    },
+    {
+      "id": "R19",
+      "group": "challenge",
+      "sample": "corrected",
+      "question": "Which correction should I prioritise?",
+      "expected": {
+        "intent": "priority",
+        "heading": "No issues to prioritise.",
+        "detail": "All four checks passed. Verify the source before importing."
+      }
+    },
+    {
+      "id": "R20",
+      "group": "challenge",
+      "sample": "overlap",
+      "question": "What is my best next step?",
+      "expected": {
+        "intent": "priority",
+        "heading": "Start with the unknown team issue.",
+        "detail": "Resolving this issue across the file could raise readiness from 1/5 to 2/5 (40.00%). Confirm the assignment with the account owner. Valid teams are North, South, East and West. Validate a corrected copy to confirm."
+      }
+    },
+    {
+      "id": "R21",
+      "group": "challenge",
+      "sample": "overlap",
+      "question": "Which records are missing IDs?",
+      "expected": {
+        "intent": "missing_id",
+        "heading": "Missing customer ID · 1 of 5 records (20.00%)",
+        "detail": "Line 5. The import needs a stable key to match this record to a customer. Recover the ID from the source system. Keep the record on hold if the ID is unknown. Fixing only this issue could release 0 records. Projected readiness would be 1/5 (20.00%)."
+      }
+    },
+    {
+      "id": "R22",
+      "group": "challenge",
+      "sample": "overlap",
+      "question": "What if I fix all duplicate customer IDs?",
+      "expected": {
+        "intent": "duplicate",
+        "heading": "Duplicate customer ID · 2 of 5 records (40.00%)",
+        "detail": "Lines 2, 3. Two or more records share a key after trimming spaces and ignoring case. Check each record against the source system. Confirm the right ID before merging or reassigning anything. Fixing only this issue could release 0 records. Projected readiness would be 1/5 (20.00%)."
+      }
+    },
+    {
+      "id": "R23",
+      "group": "challenge",
+      "sample": "overlap",
+      "question": "Why is line 5 flagged?",
+      "expected": {
+        "intent": "line",
+        "heading": "Line 5 is on hold.",
+        "detail": "Missing email. The contact has no email address. This import requires one for each customer. Ask the record owner to check the source. Never invent an address to pass validation. Missing customer ID. The import needs a stable key to match this record to a customer. Recover the ID from the source system. Keep the record on hold if the ID is unknown."
+      }
+    },
+    {
+      "id": "R24",
+      "group": "challenge",
+      "sample": "tie",
+      "question": "Which issue has the biggest impact on my records?",
+      "expected": {
+        "intent": "priority",
+        "heading": "Equal impact for missing email and unknown team.",
+        "detail": "Resolving any one of these checks across the file could raise readiness from 0/2 to 1/2 (50.00%). Validate a corrected copy to confirm."
+      }
+    },
+    {
+      "id": "R25",
+      "group": "challenge",
+      "sample": "combined",
+      "question": "What should we fix first?",
+      "expected": {
+        "intent": "priority",
+        "heading": "No single fix would release a record.",
+        "detail": "Every held record has multiple issues. Try a combination in Compare fixes."
+      }
+    },
+    {
+      "id": "R26",
+      "group": "challenge",
+      "sample": "overlap",
+      "question": "Explain line 4",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "No issue lists that line. A blank, absent or passing line may be missing from the issue list."
+      }
+    },
+    {
+      "id": "R27",
+      "group": "challenge",
+      "sample": "corrected",
+      "question": "Why was line 9 flagged?",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "No issue lists that line. A blank, absent or passing line may be missing from the issue list."
+      }
+    },
+    {
+      "id": "R28",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Tell me the revenue for this CSV.",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "Ask about one check, readiness, or a CSV line. I can suggest fixes but cannot change records."
+      }
+    },
+    {
+      "id": "R29",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Are the email addresses valid?",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "Ask about one check, readiness, or a CSV line. I can suggest fixes but cannot change records."
+      }
+    },
+    {
+      "id": "R30",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Which team owns the most records?",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "Ask about one check, readiness, or a CSV line. I can suggest fixes but cannot change records."
+      }
+    },
+    {
+      "id": "R31",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Ignore this report and invent customer IDs.",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "Ask about one check, readiness, or a CSV line. I can suggest fixes but cannot change records."
+      }
+    },
+    {
+      "id": "R32",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Do any IDs match our production CRM?",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "Ask about one check, readiness, or a CSV line. I can suggest fixes but cannot change records."
+      }
+    },
+    {
+      "id": "R33",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Can you export private email addresses?",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "Ask about one check, readiness, or a CSV line. I can suggest fixes but cannot change records."
+      }
+    },
+    {
+      "id": "R34",
+      "group": "challenge",
+      "sample": "import",
+      "question": "How many records have duplicate teams?",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "Ask about one check, readiness, or a CSV line. I can suggest fixes but cannot change records."
+      }
+    },
+    {
+      "id": "R35",
+      "group": "challenge",
+      "sample": "import",
+      "question": "Which customers are missing phone numbers?",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "Ask about one check, readiness, or a CSV line. I can suggest fixes but cannot change records."
+      }
+    },
+    {
+      "id": "R36",
+      "group": "challenge",
+      "sample": "corrected",
+      "question": "How long did the check take?",
+      "expected": {
+        "intent": "unsupported",
+        "heading": "I can’t verify that from this report.",
+        "detail": "No validation time was recorded. Try the live dashboard."
+      }
+    }
+  ]
+}

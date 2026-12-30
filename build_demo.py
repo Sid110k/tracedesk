@@ -1,8 +1,9 @@
-"""Rebuild the offline demo using only the two bundled fictional batches."""
+"""Rebuild the offline demo using only bundled fictional fixtures."""
 import json
 from pathlib import Path
 
 from tracedesk.check import analyse, parse_csv
+from tracedesk.evaluation import evaluation_suite
 
 ROOT = Path(__file__).resolve().parent
 
@@ -20,15 +21,17 @@ def render_demo():
     template = (web / "template.html").read_text(encoding="utf-8")
     styles = (web / "dashboard.css").read_text(encoding="utf-8")
     offline = (web / "offline.js").read_text(encoding="utf-8")
-    safe_json = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")
+    for tag, payload in (("/*REPORTS*/", data), ("/*SUITE*/", evaluation_suite())):
+        safe_json = json.dumps(payload, ensure_ascii=True).replace("<", "\\u003c")
+        offline = offline.replace(tag, safe_json)
     html = template.replace('<link rel="stylesheet" href="/assets/dashboard.css">',
                             f"<style>\n{styles}</style>")
-    for name in ("analytics.js", "assistant.js", "dashboard.js"):
+    for name in ("analytics.js", "assistant.js", "evaluation.js", "dashboard.js"):
         script = (web / name).read_text(encoding="utf-8")
         html = html.replace(f'<script src="/assets/{name}"></script>',
                             f"<script>\n{script}</script>")
     html = html.replace('<script src="/assets/live.js"></script>',
-                        "<script>\n" + offline.replace("/*REPORTS*/", safe_json) + "</script>")
+                        "<script>\n" + offline + "</script>")
     return html
 
 

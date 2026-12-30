@@ -52,6 +52,7 @@ Important capabilities that improve operational efficiency.
 |---|---|---|
 | US-07 | Export Review Notes | Implemented |
 | US-10 | Corrective Action Prioritisation | Implemented |
+| US-12 | AI Reliability Evaluation | Initial local suite |
 
 ### Business Justification
 
@@ -80,8 +81,7 @@ Features intentionally deferred to future releases.
 
 | Story ID | Feature | Reason |
 |---|---|---|
-| US-11 | Wider release of AI-Assisted Explanations | Local prototype needs reliability evaluation |
-| US-12 | AI Reliability Evaluation | Depends on AI functionality |
+| US-11 | Wider release of AI-Assisted Explanations | Local prototype needs independent evaluation |
 
 Additional exclusions include:
 

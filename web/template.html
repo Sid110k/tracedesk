@@ -79,6 +79,33 @@
           <span class="small" id="source"></span>
         </div>
       </div>
+      <details id="reliability">
+        <summary>AI reliability</summary>
+        <p class="small">Check the assistant against fixed fictional reports. This test never uses your upload or question history.</p>
+        <div class="row suite-controls">
+          <button type="button" class="secondary" id="run-suite">Run evaluation</button>
+          <button type="button" class="secondary" id="save-suite" hidden>Download JSON</button>
+        </div>
+        <p id="suite-status" role="status" class="small"></p>
+        <div id="suite-results" hidden>
+          <div class="outcomes" id="outcomes"></div>
+          <div class="scores" id="scores"></div>
+          <p id="suite-split" class="small"></p>
+          <p class="small">Correct refusals count toward overall accuracy. Unanswered means the report had enough information. A wording change can fail an exact text check.</p>
+          <div class="row suite-controls">
+            <label for="suite-filter">Review questions</label>
+            <select id="suite-filter">
+              <option value="review">Needs review</option>
+              <option value="all">All results</option>
+              <option value="correct">Correct answers</option>
+              <option value="incorrect">Incorrect</option>
+              <option value="unanswered">Unanswered</option>
+              <option value="declined">Correct refusals</option>
+            </select>
+          </div>
+          <div id="suite-cases"></div>
+        </div>
+      </details>
     </section>
     <section class="panel planner" id="planner" aria-labelledby="plan-heading">
       <div class="row">
@@ -117,6 +144,7 @@
 </main>
 <script src="/assets/analytics.js"></script>
 <script src="/assets/assistant.js"></script>
+<script src="/assets/evaluation.js"></script>
 <script src="/assets/dashboard.js"></script>
 <script src="/assets/live.js"></script>
 </body>

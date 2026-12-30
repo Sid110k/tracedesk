@@ -1,4 +1,5 @@
 """Optional Chromium smoke test. Start the server on localhost:8000 first."""
+import json
 import os
 import re
 from pathlib import Path
@@ -50,10 +51,27 @@ def check_assistant(page):
     expect(page.locator("#answer-title")).to_contain_text("can’t verify")
 
 
+def check_evaluation(page):
+    page.locator("#reliability > summary").click()
+    page.locator("#run-suite").click()
+    expect(page.locator("#suite-status")).to_contain_text("36 checks")
+    expect(page.locator("#ready")).to_have_text("8")
+    page.locator("#suite-filter").select_option("all")
+    expect(page.locator("#suite-cases details")).to_have_count(36)
+    page.locator("#suite-cases summary").first.click()
+    expect(page.locator("#suite-cases details").first).to_contain_text("Expected")
+    with page.expect_download() as download:
+        page.locator("#save-suite").click()
+    export = json.loads(download.value.path().read_text(encoding="utf-8"))
+    assert export["metrics"]["total"] == len(export["results"]) == 36
+    page.locator("#reliability > summary").click()
+
+
 def run(page):
     page.goto("http://127.0.0.1:8000/")
     expect(page.locator("#held")).to_have_text("4")
     expect(page.locator("#duration")).to_have_text(re.compile(r"^\d+\.\d{3} ms$"))
+    check_evaluation(page)
     check_assistant(page)
     check_planner(page)
     expect(page.locator("#evidence")).to_contain_text("Lines 3, 8")
@@ -128,6 +146,7 @@ def run(page):
     expect(page.locator("#choose")).to_be_hidden()
     expect(page.locator("#strip .hold")).to_have_count(4)
     expect(page.locator("#duration")).to_have_text("Offline sample")
+    check_evaluation(page)
     check_assistant(page)
     check_planner(page)
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

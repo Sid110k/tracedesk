@@ -53,3 +53,9 @@ el('file').onchange = () => {
 el('before').onclick = () => check(null, 0);
 el('after').onclick = () => check(null, 1);
 check(null, 0);
+
+async function loadEvaluationSuite() {
+  const response = await fetch('/evaluation.json', {cache: 'no-store'});
+  if (!response.ok) throw new Error('Evaluation data unavailable');
+  return response.json();
+}

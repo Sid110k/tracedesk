@@ -157,3 +157,79 @@ function showReport(report, sample) {
   el('report').hidden = false;
   put('status', report.name + ' checked. ' + report.ready + ' ready, ' + report.held + ' on hold.');
 }
+
+// This panel is independent of showReport and never receives the active CSV.
+const outcomeLabels = {
+  correct: 'Correct answers', incorrect: 'Incorrect', unanswered: 'Unanswered', declined: 'Correct refusals',
+};
+
+function showEvaluationCases(results) {
+  const filter = el('suite-filter').value;
+  const container = el('suite-cases');
+  container.replaceChildren();
+  for (const row of results) {
+    const review = row.outcome === 'incorrect' || row.outcome === 'unanswered';
+    if (filter !== 'all' && !(filter === 'review' && review) && filter !== row.outcome) continue;
+    const card = add(container, 'details', 'case-result', '');
+    const title = add(card, 'summary', '', '');
+    add(title, 'span', 'small', row.id + ' · ' + row.sample + '.csv · ' + row.reason);
+    add(title, 'strong', '', row.question);
+    for (const [label, answer] of [['Expected', row.expected], ['Actual', row.actual]]) {
+      add(card, 'h3', '', label + ' · ' + answer.intent);
+      add(card, 'p', '', answer.heading + ' ' + answer.detail);
+    }
+  }
+  if (!container.children.length) add(container, 'p', 'small', 'No cases match this filter.');
+}
+
+function showEvaluation(report) {
+  const {metrics, results} = report;
+  el('outcomes').replaceChildren();
+  for (const [key, title] of Object.entries(outcomeLabels)) {
+    const item = add(el('outcomes'), 'div', 'outcome ' + key, '');
+    add(item, 'strong', '', metrics[key]);
+    add(item, 'span', '', title);
+  }
+  el('scores').replaceChildren();
+  for (const [key, title] of [
+    ['decisionAccuracy', 'Overall accuracy'], ['supportedAccuracy', 'Accuracy on answerable items'],
+    ['recommendationAccuracy', 'Correct priorities'], ['refusalAccuracy', 'Correct refusals'],
+    ['unsupportedAnswerRate', 'Answers beyond evidence'],
+  ]) {
+    const {hits, size, percent} = metrics[key];
+    const row = add(el('scores'), 'div', 'score', '');
+    add(row, 'span', '', title);
+    const track = add(row, 'span', 'score-track', '');
+    track.setAttribute('aria-hidden', 'true');
+    const fill = add(track, 'span', key === 'unsupportedAnswerRate' ? 'risk' : '', '');
+    fill.style.width = (size ? 100 * hits / size : 0) + '%';
+    add(row, 'strong', '', hits + '/' + size + ' · ' + percent);
+  }
+  const split = Object.entries(report.groups).map(([group, values]) => {
+    const {hits, size} = values.decisionAccuracy;
+    return (group === 'manual' ? 'Manual checks' : 'Additional cases') + ' ' + hits + '/' + size;
+  });
+  put('suite-split', split.join(' · '));
+  el('suite-filter').value = metrics.incorrect + metrics.unanswered ? 'review' : 'all';
+  el('suite-filter').onchange = () => showEvaluationCases(results);
+  showEvaluationCases(results);
+  el('save-suite').onclick = () => downloadText('tracedesk-evaluation.json', JSON.stringify(report, null, 2));
+  el('save-suite').hidden = false;
+  el('suite-results').hidden = false;
+  put('suite-status', 'Suite v' + report.version + ' · ' + metrics.total + ' checks · ' +
+    (metrics.incorrect + metrics.unanswered) + ' to review');
+}
+
+el('run-suite').onclick = async () => {
+  el('run-suite').disabled = true;
+  el('suite-results').hidden = true;
+  el('save-suite').hidden = true;
+  put('suite-status', 'Running checks…');
+  try {
+    showEvaluation(evaluateSuite(await loadEvaluationSuite()));
+  } catch {
+    put('suite-status', 'Could not run the checks. Reload the dashboard and try again.');
+  } finally {
+    el('run-suite').disabled = false;
+  }
+};
