@@ -34,11 +34,27 @@ function evaluateSuite(suite, respond = answerQuestion) {
   });
   if (!results.length) throw new Error('No evaluation cases');
   const groups = {};
-  for (const group of ['manual', 'challenge']) {
+  for (const group of ['manual', 'challenge', 'wording', 'holdout']) {
     const rows = results.filter(row => row.group === group);
     if (rows.length) groups[group] = evaluationMetrics(rows);
   }
   return {version: suite.version, metrics: evaluationMetrics(results), groups, results};
+}
+
+// New prompts inherit only the fixture and verified expectation. The assistant
+// receives the chosen report and question, never a case ID or answer key.
+function runQuestionSet(data, name = 'original') {
+  let cases = data.cases;
+  if (name !== 'original') {
+    if (!['wording', 'holdout'].includes(name)) throw new Error('Unknown question set');
+    const references = new Map(data.cases.map(item => [item.id, item]));
+    cases = data.variants[name].map(({id, reference, question}) => {
+      const item = references.get(reference);
+      if (!item) throw new Error('Missing reference for ' + id);
+      return {id, group: name, sample: item.sample, reference, question, expected: item.expected};
+    });
+  }
+  return {...evaluateSuite({...data, cases}), questionSet: name, assistantVersion: '1.1'};
 }
 
 function evaluationMetrics(results) {

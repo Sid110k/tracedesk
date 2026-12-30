@@ -23,7 +23,11 @@ def evaluation_suite():
         for issue in report["cases"]:
             issue.pop("evidence")
         reports[name] = report
-    return {**suite, "reports": reports}
+    variants = {
+        group: json.loads((ROOT / "evaluation" / f"{group}.json").read_text(encoding="utf-8"))
+        for group in ("wording", "holdout")
+    }
+    return {**suite, "reports": reports, "variants": variants}
 
 
 if __name__ == "__main__":

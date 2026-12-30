@@ -183,7 +183,7 @@ natural language.
 ## US-12 – Evaluate AI Reliability
 
 **Priority** High
-**Status** Initial evaluation implemented, pending dashboard review
+**Status** Initial evaluation implemented and reviewed on the dashboard
 **Related Requirement** FR-13
 
 As a Product Manager, I want to evaluate AI-generated

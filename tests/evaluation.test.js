@@ -65,3 +65,35 @@ test('real suite reproduces all five manual outcomes and separates challenge que
     assert.ok(!training.has(normalize(row.question)), row.question);
   }
 });
+
+test('original, practice and fresh questions have separate totals and distinct prompts', () => {
+  const original = runEvaluation();
+  const sources = new Map(original.results.map(row => [row.id, row]));
+  const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const seen = new Set([...original.results.map(row => row.question),
+    ...Object.values(questionExamples).flat()].map(normalize));
+  assert.equal(original.metrics.decisionAccuracy.hits, 36);
+  for (const [name, size, refusals] of [['wording', 36, 12], ['holdout', 20, 6]]) {
+    const report = runEvaluation(name);
+    assert.equal(report.questionSet, name);
+    assert.equal(report.metrics.total, size);
+    assert.equal(report.groups[name].total, size);
+    assert.equal(report.metrics.declined, refusals);
+    assert.equal(report.metrics.incorrect, 0);
+    for (const item of report.results) {
+      assert.equal(item.group, name);
+      assert.equal(item.sample, sources.get(item.reference).sample);
+      assert.deepEqual(item.expected, sources.get(item.reference).expected);
+      const key = normalize(item.question);
+      assert.ok(!seen.has(key), item.question);
+      seen.add(key);
+    }
+  }
+});
+
+test('invalid or unknown question sets are never scored as the original', () => {
+  assert.throws(() => runEvaluation('other'), /Unknown question set/);
+  const select = vm.runInNewContext(source + '\nrunQuestionSet');
+  const data = {cases: [], variants: {wording: [{id: 'bad', reference: 'R99'}]}};
+  assert.throws(() => select(data, 'wording'), /Missing reference/);
+});

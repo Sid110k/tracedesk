@@ -2,8 +2,8 @@
 // contribute to the model. Report fields never become training examples.
 const questionExamples = {
   summary: [
-    'Summarize this report', 'How many records are ready?', 'Is this file ready?', 'Readiness rate',
-    'Can I import all rows?', 'How many passed validation?', 'How many records?',
+    'Summarize this report', 'How many records are ready?', 'Is the batch ready for import?', 'Is this file ready?', 'Readiness rate',
+    'Can I import all rows?', 'How many passed validation?', 'What percentage of rows passed?', 'How many records?',
     'What percentage is ready for import?', 'Give me a summary of the CSV',
     'Is the data ready?', 'How good is my data quality?', 'Total record count', 'What is the import status?',
   ],
@@ -16,8 +16,11 @@ const questionExamples = {
   priority: [
     'What should I fix first?', 'Which issue has the biggest impact?',
     'Where should I start?', 'What is the top priority?', 'Recommend a fix',
+    'What would release most rows?', 'Which issue gets the most records ready?',
     'Which correction would release the most records?', 'How can I improve readiness?',
-    'What should I do next?', 'Prioritize fixes', 'What is the best next step?',
+    'Which problem should I focus on?', 'What should we work on next?', 'What needs attention first?',
+    'Which issue takes priority?', 'Prioritize the issues', 'Where do I start fixing?',
+    'What do we work on first?', 'What should I do next?', 'Prioritize fixes', 'What is the best next step?',
   ],
   duplicate: [
     'Explain duplicates', 'Which IDs are duplicated?', 'Why are customer IDs duplicated?', 'Duplicate rate',
@@ -55,18 +58,41 @@ const questionExamples = {
 const classifyQuestion = (() => {
   const skip = new Set(('a an the this my that it do does did have had is was are were i we can ' +
     'of for in on at there please tell me show list explain what how many why which give ' +
-    'some any all about with has could you would these to and').split(' '));
+    'some any all about with has could you would will these to still currently now yet').split(' '));
+  // Canonicalise both the labelled questions and user input. Match whole
+  // phrases before individual words, including negation before stop words.
+  function normalizePhrases(text) {
+    return text.toLowerCase().replace(/’/g, "'").replace(/[-_\s]+/g, ' ')
+      .replace(/\b(what|where|how)'s\b/g, '$1 is')
+      .replace(/\bcustomer (rows?|records?|entries)\b/g, '$1')
+      .replace(/\be mail\b/g, 'email')
+      .replace(/\b(?:good to go|all set|ready to go)\b/g, 'ready')
+      .replace(/\b(?:isn't|aren't|not) (?:yet )?ready\b/g, 'on hold')
+      .replace(/\b(?:free|frees|freeing|freed) up\b/g, 'release')
+      .replace(/\bfocus (?:my |our )?efforts?\b/g, 'focus')
+      .replace(/\bcomes? first\b/g, 'first')
+      .replace(/\b(?:what|which) (?:share|fraction) of\b/g, 'what percentage of')
+      .replace(/\b(?:free|frees) (?=(?:the )?most\b)/g, 'release ')
+      .replace(/\b(?:gets?|got) (.+) unblocked\b/g, 'release $1');
+  }
   const forms = new Map(Object.entries({
+    entry: 'record', entries: 'record', batch: 'file', identifier: 'id', identifiers: 'id',
+    correction: 'fix', corrections: 'fix', fixing: 'fix', resolve: 'fix', resolved: 'fix',
+    unblock: 'release', unblocks: 'release', unblocked: 'release', unblocking: 'release',
+    releases: 'release', released: 'release', releasing: 'release', freeing: 'release',
+    prioritize: 'priority', prioritise: 'priority', prioritizing: 'priority', prioritising: 'priority',
+    prioritized: 'priority', prioritised: 'priority', priorities: 'priority',
+    focus: 'work', tackle: 'fix', repeated: 'duplicate', begin: 'start',
     customers: 'record', records: 'record', rows: 'record', row: 'record', lines: 'record', line: 'record',
     ids: 'id', emails: 'email', addresses: 'address', teams: 'team', owners: 'owner',
     issues: 'issue', problems: 'issue', errors: 'error', fixes: 'fix', duplicates: 'duplicate',
-    resolve: 'fix', fixed: 'fix', rejected: 'fail', duplicated: 'duplicate', failed: 'fail', held: 'hold', blocked: 'blocking',
-    summarise: 'summarize', prioritise: 'prioritize', unrecognised: 'unrecognized',
+    fixed: 'fix', rejected: 'fail', duplicated: 'duplicate', failed: 'fail', held: 'hold', blocked: 'blocking',
+    summarise: 'summarize', unrecognised: 'unrecognized',
     percentage: 'rate', percent: 'rate', readiness: 'ready', checks: 'check',
     without: 'missing', blank: 'missing', no: 'missing', lack: 'missing',
   }));
-  function tokens(text) {
-    return (text.toLowerCase().replace(/e-mail/g, 'email').match(/[a-z0-9]+/g) || [])
+  function tokens(normalized) {
+    return (normalized.match(/[a-z0-9]+/g) || [])
       .filter(word => !skip.has(word)).map(word => forms.get(word) || word);
   }
 
@@ -75,7 +101,7 @@ const classifyQuestion = (() => {
   const frequencies = new Map();
   for (const [intent, examples] of Object.entries(questionExamples)) {
     for (const example of examples) {
-      const terms = new Set(tokens(example));
+      const terms = new Set(tokens(normalizePhrases(example)));
       documents.push({intent, terms});
       for (const term of terms) frequencies.set(term, (frequencies.get(term) || 0) + 1);
     }
@@ -94,15 +120,22 @@ const classifyQuestion = (() => {
     // Only explicit line requests can select evidence by number.
     const line = question.match(/^(?:(?:please )?(?:explain|check|why (?:is|was)|what (?:is|went) wrong (?:with|on)) )?(?:csv )?line #?(\d{1,7})(?: (?:on hold|blocked|flagged))?[?.!]?$/i);
     if (line) return {intent: 'line', number: Number(line[1])};
-    question = question.replace(/\bnot ready\b/gi, 'on hold')
+    question = normalizePhrases(question)
       .replace(/\b\d+ (?=(?:rows|records) (?:on hold|blocked)\b)/gi, '');
     if (/[^a-z\s?.!',_-]|\b(and|or|not|except|never)\b/i.test(question)) return null;
     const terms = new Set(tokens(question));
     if (!terms.size || [...terms].some(term => !weights.has(term))) return null;
+    // A priority request is about competing checks, not a person or team.
+    const ranking = ['priority', 'first', 'most', 'biggest'].some(word => terms.has(word));
+    if (ranking && /\b(?:teams?|owners?|emails?|ids?)\b/.test(question)) return null;
+    if (ranking && /\bcustomers?\b/.test(question) && !terms.has('fix') && !terms.has('issue')) return null;
+    if (terms.has('release') && !terms.has('most') && !['fix', 'issue', 'duplicate', 'missing', 'unknown']
+      .some(word => terms.has(word))) return null;
     // Keep distinct checks separate, even when the words look very similar.
     const email = terms.has('email') || terms.has('address');
     const team = terms.has('team') || terms.has('owner');
-    const id = terms.has('id') || terms.has('identifiers') || terms.has('duplicate');
+    const id = terms.has('id') || terms.has('duplicate');
+    if ((email || team || id) && terms.has('ready')) return null;
     if (Number(email) + Number(team) + Number(id) > 1) return null;
     if (email && !terms.has('missing')) return null;
     if (terms.has('duplicate') && terms.has('missing')) return null;

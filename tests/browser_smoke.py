@@ -64,6 +64,16 @@ def check_evaluation(page):
         page.locator("#save-suite").click()
     export = json.loads(download.value.path().read_text(encoding="utf-8"))
     assert export["metrics"]["total"] == len(export["results"]) == 36
+    expect(page.locator("#suite-status")).to_contain_text("0 to review")
+    page.locator("#suite-set").select_option("holdout")
+    expect(page.locator("#suite-results")).to_be_hidden()
+    expect(page.locator("#save-suite")).to_be_hidden()
+    page.locator("#run-suite").click()
+    expect(page.locator("#suite-status")).to_contain_text("20 checks")
+    expect(page.locator("#ready")).to_have_text("8")
+    page.locator("#suite-filter").select_option("all")
+    expect(page.locator("#suite-cases details")).to_have_count(20)
+    page.locator("#suite-set").select_option("original")
     page.locator("#reliability > summary").click()
 
 

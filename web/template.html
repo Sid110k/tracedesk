@@ -83,9 +83,16 @@
         <summary>AI reliability</summary>
         <p class="small">Check the assistant against fixed fictional reports. This test never uses your upload or question history.</p>
         <div class="row suite-controls">
+          <label for="suite-set">Question set</label>
+          <select id="suite-set" aria-describedby="set-note">
+            <option value="original">Original checks (36)</option>
+            <option value="wording">Wording practice (36)</option>
+            <option value="holdout">Fresh questions (20)</option>
+          </select>
           <button type="button" class="secondary" id="run-suite">Run evaluation</button>
           <button type="button" class="secondary" id="save-suite" hidden>Download JSON</button>
         </div>
+        <p id="set-note" class="small">The original questions were used during development. Choose Fresh questions to check unfamiliar wording.</p>
         <p id="suite-status" role="status" class="small"></p>
         <div id="suite-results" hidden>
           <div class="outcomes" id="outcomes"></div>

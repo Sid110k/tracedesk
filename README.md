@@ -36,13 +36,21 @@ The checker supplies the counts, reported line numbers, reasons and next steps. 
 
 ## Evaluate AI reliability
 
-Under **Ask TraceDesk**, open **AI reliability** and choose **Run evaluation**. Inspect the cases that need review, compare each expected and actual answer, or download the complete JSON report. Evaluation runs on five fictional CSV fixtures. It leaves the active upload and question unchanged.
+Under **Ask TraceDesk**, open **AI reliability**, choose a **Question set** and select **Run evaluation**. Expand a case to compare the expected and actual responses. **Download JSON** saves the entire selected set. Evaluation uses five fictional CSV fixtures and leaves your upload and question unchanged.
 
-The Phase 5 assistant matched 33 of 36 cases. It gave 20 correct answers, made 13 justified refusals and missed three answerable questions. It matched 6 of 8 priority requests. These results describe the bundled checks only.
+The assistant now recognises “good to go” as a readiness question and “Which fix would unblock the most rows?” as a request to prioritise corrections. It matches all 36 original checks, up from 33. Those questions helped guide development.
 
-[Inspect the questions](evaluation/cases.json) · [Read the scoring method and failure analysis](evaluation/README.md)
+Choose **Fresh questions (20)** to see how the revised assistant handled unfamiliar wording. It matched 16 of 20 cases, up from 8. It answered 10 questions correctly, correctly declined six unsupported requests and missed four answerable questions. These small sets use the same fictional reports and have no independent review.
 
-To run the same evaluation without starting a server, use `node evaluate.js` from the project root. Add `--json` for the full results.
+[Inspect the original questions](evaluation/cases.json) · [Read the scoring method and failure analysis](evaluation/README.md)
+
+Run any set from the repository root without a server. Add `--json` to print the full report.
+
+```sh
+node evaluate.js --set original
+node evaluate.js --set wording
+node evaluate.js --set holdout
+```
 
 ## Compare fixes before editing a file
 

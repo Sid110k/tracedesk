@@ -131,7 +131,8 @@ button:disabled{opacity:.55;cursor:default}
 #reliability summary{text-align:left;font-size:15px}
 #reliability p{margin:8px 0;font-weight:400}
 .suite-controls{margin:14px 0;font-size:14px;font-weight:650}
-#suite-filter{font:inherit;padding:7px 10px;border:1px solid #9db8b4;border-radius:8px;color:var(--ink);background:white;max-width:100%}
+#suite-set{margin-right:auto}
+#suite-filter,#suite-set{font:inherit;padding:7px 10px;border:1px solid #9db8b4;border-radius:8px;color:var(--ink);background:white;max-width:100%}
 .outcomes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 16px}
 .outcome{display:grid;padding:12px 14px;border-radius:10px;color:var(--green);background:#edf5f3;font-size:14px}
 .outcome strong{font-size:23px}

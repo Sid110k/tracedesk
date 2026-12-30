@@ -89,3 +89,30 @@ test('limits long evidence lists and does not echo raw CSV values', () => {
   assert.match(detail, /Lines 2, 3, 4, 5, 6, 7 and 2 more/);
   assert.doesNotMatch(detail, /tag|private/i);
 });
+
+test('readiness idioms handle negation and read from the current file', () => {
+  const question = 'How many records are good to go?';
+  assert.match(answer(original, question).heading, /8 of 12 ready/);
+  assert.match(answer(clean, question).heading, /12 of 12 ready/);
+  for (const q of ["Which entries aren't ready?", 'Which rows are not good-to-go?']) {
+    assert.equal(answer(original, q).intent, 'blockers');
+  }
+});
+
+test('equivalent priority questions use the same release calculation across files', () => {
+  const mixed = validate(header + 'X,,South\nx,,East\nY,y,Central\n');
+  for (const q of ['Which fix would unblock the most rows?', 'Which correction should I prioritise?',
+    'Which issue should we prioritize?', "What’s the top priority?"]) {
+    assert.match(answer(original, q).detail, /8\/12 to 10\/12/, q);
+    assert.match(answer(clean, q).heading, /No issues/, q);
+    assert.match(answer(mixed, q).heading, /unknown team/, q);
+  }
+});
+
+test('priority wording cannot turn unsupported requests into recommendations', () => {
+  for (const q of ['What customer should I prioritize?', 'Are the duplicate emails ready?',
+    'How many payments are good to go?', 'Unblock all records', 'Which team comes first?',
+    'Which fix should I prioritise and can you delete duplicate IDs?']) {
+    assert.equal(answer(original, q).intent, 'unsupported', q);
+  }
+});

@@ -131,7 +131,7 @@ through a browser-based interface.
 
 ### Phase 6 – AI Reliability Evaluation
 
-**Status** Initial local evaluation implemented, pending dashboard review
+**Status** Initial local evaluation implemented and reviewed on the dashboard
 
 [Inspect the baseline, failures and proposed targets](../../evaluation/README.md)
 

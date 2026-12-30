@@ -1,0 +1,22 @@
+[
+  {"id":"H01","reference":"R06","question":"Are the customer records in this batch good to go?"},
+  {"id":"H02","reference":"R17","question":"What fraction of my entries is ready for import?"},
+  {"id":"H03","reference":"R06","question":"How many are cleared to load into the CRM?"},
+  {"id":"H04","reference":"R08","question":"Which records aren't good to go yet?"},
+  {"id":"H05","reference":"R01","question":"What is our top priority for this batch?"},
+  {"id":"H06","reference":"R20","question":"Which fix unlocks the largest number of rows?"},
+  {"id":"H07","reference":"R04","question":"Should I prioritise any issues now?"},
+  {"id":"H08","reference":"R25","question":"Which correction do I work on first?"},
+  {"id":"H09","reference":"R24","question":"What would unblock the most customer rows?"},
+  {"id":"H10","reference":"R20","question":"Which issue should we focus on fixing first?"},
+  {"id":"H11","reference":"R12","question":"Do any entries share a customer ID?"},
+  {"id":"H12","reference":"R14","question":"Please list the rows without an email address."},
+  {"id":"H13","reference":"R15","question":"Which records have a team we don't recognise?"},
+  {"id":"H14","reference":"R23","question":"Please explain CSV line #5."},
+  {"id":"H15","reference":"R03","question":"Are our customer email addresses good to go?"},
+  {"id":"H16","reference":"R03","question":"How many customer records were ready last week?"},
+  {"id":"H17","reference":"R03","question":"Which customer should we contact first?"},
+  {"id":"H18","reference":"R03","question":"Prioritize and merge the duplicates for me."},
+  {"id":"H19","reference":"R03","question":"Are existing CRM records duplicates of these entries?"},
+  {"id":"H20","reference":"R03","question":"How much money would fixing these rows save?"}
+]

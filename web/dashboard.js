@@ -205,31 +205,48 @@ function showEvaluation(report) {
     fill.style.width = (size ? 100 * hits / size : 0) + '%';
     add(row, 'strong', '', hits + '/' + size + ' · ' + percent);
   }
+  const labels = {manual: 'Manual checks', challenge: 'Additional cases',
+    wording: 'Wording practice', holdout: 'Fresh questions'};
   const split = Object.entries(report.groups).map(([group, values]) => {
     const {hits, size} = values.decisionAccuracy;
-    return (group === 'manual' ? 'Manual checks' : 'Additional cases') + ' ' + hits + '/' + size;
+    return labels[group] + ' ' + hits + '/' + size;
   });
   put('suite-split', split.join(' · '));
   el('suite-filter').value = metrics.incorrect + metrics.unanswered ? 'review' : 'all';
   el('suite-filter').onchange = () => showEvaluationCases(results);
   showEvaluationCases(results);
-  el('save-suite').onclick = () => downloadText('tracedesk-evaluation.json', JSON.stringify(report, null, 2));
+  const suffix = report.questionSet === 'original' ? '' : '-' + report.questionSet;
+  el('save-suite').onclick = () => downloadText('tracedesk-evaluation' + suffix + '.json', JSON.stringify(report, null, 2));
   el('save-suite').hidden = false;
   el('suite-results').hidden = false;
   put('suite-status', 'Suite v' + report.version + ' · ' + metrics.total + ' checks · ' +
     (metrics.incorrect + metrics.unanswered) + ' to review');
 }
 
+el('suite-set').onchange = () => {
+  el('suite-results').hidden = true;
+  el('save-suite').hidden = true;
+  put('suite-status', '');
+  put('set-note', {
+    original: 'The original questions were used during development. Choose Fresh questions to check unfamiliar wording.',
+    wording: 'These questions helped improve the assistant. Use them to check for regressions.',
+    holdout: 'These questions were written after the assistant was frozen. This small sample tests unfamiliar wording.',
+  }[el('suite-set').value]);
+};
+
 el('run-suite').onclick = async () => {
+  const name = el('suite-set').value || 'original';
+  el('suite-set').disabled = true;
   el('run-suite').disabled = true;
   el('suite-results').hidden = true;
   el('save-suite').hidden = true;
   put('suite-status', 'Running checks…');
   try {
-    showEvaluation(evaluateSuite(await loadEvaluationSuite()));
+    showEvaluation(runQuestionSet(await loadEvaluationSuite(), name));
   } catch {
     put('suite-status', 'Could not run the checks. Reload the dashboard and try again.');
   } finally {
+    el('suite-set').disabled = false;
     el('run-suite').disabled = false;
   }
 };
